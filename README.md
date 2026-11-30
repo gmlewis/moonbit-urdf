@@ -1,5 +1,7 @@
 # gmlewis/urdf (MoonBit)
 
+![moonbit step mascot](assets/moonbit-step-mascot.png)
+
 A URDF (Unified Robot Description Format) library for MoonBit: a typed robot
 model, a fluent builder DSL, analytical and triangle-mesh inertia math,
 mate-connector snapping, forward kinematics, a lossless XML parser,
