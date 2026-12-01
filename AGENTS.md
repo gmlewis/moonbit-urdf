@@ -55,6 +55,11 @@ bundle exporter.
 - `moon fmt` formats the code.
 - `./test-all.sh` runs `moon fmt`, `moon info`, and the unit tests. Run it
   frequently.
+- New repo automation (helper scripts, checkers, codemods) is written in
+  MoonBit `.mbtx` script mode and run with `moon run scripts/<name>.mbtx`;
+  import `gmlewis/urdf` for library logic instead of re-implementing it.
+  Convert an existing Python/shell script only when you are already touching
+  it and it has no OCCT/OCCT-subprocess dependency.
 - `python3 scripts/validate_urdf_test.py` runs the validator self-tests.
 - `python3 scripts/validate_urdf.py <file.urdf>` checks XML syntax, links,
   joints, topology, physics, and optionally mesh references
@@ -68,7 +73,7 @@ bundle exporter.
 - `moon doc` builds a static site from `///` doc comments into
   `_build/doc/<module>/` (one HTML page per source file plus a sidebar and a
   copy of `README.md`). It **never fails** on missing docs, so coverage is
-  enforced separately: `python3 scripts/check_doc_coverage.py --all` must
+  enforced separately: `moon run scripts/check_doc_coverage --all` must
   print 0 problems. Serve the site locally with `moon doc --serve` (e.g.
   `moon doc --serve --bind 127.0.0.1 --port 3000`) and open the printed URL.
 - `moon ide doc` is the fastest way to inspect API docs from a terminal:
