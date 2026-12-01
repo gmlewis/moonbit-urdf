@@ -15,26 +15,31 @@ pub fn Visual::new(
 }
 
 ///|
+/// Returns a copy of this visual with `name` set; the receiver is returned unmodified.
 pub fn Visual::with_name(self : Visual, name : String) -> Visual {
   { ..self, name: Some(name), }
 }
 
 ///|
+/// Returns a copy of this visual with its `<origin>` replaced by `origin`.
 pub fn Visual::with_origin(self : Visual, origin : Origin) -> Visual {
   { ..self, origin, }
 }
 
 ///|
+/// Returns a copy of this visual with `material` attached, replacing any existing material.
 pub fn Visual::with_material(self : Visual, material : Material) -> Visual {
   { ..self, material: Some(material), }
 }
 
 ///|
+/// Returns a copy of this visual with a color-only material named `name` set to `color` (RGBA components in `[0, 1]`).
 pub fn Visual::with_color(self : Visual, name : String, color : Rgba) -> Visual {
   { ..self, material: Some(Material::color_only(name, color)), }
 }
 
 ///|
+/// Builds a collision element for `geometry`; `name` defaults to no name and `origin` to the identity frame. Geometry dimensions are in metres.
 pub fn Collision::new(
   geometry : Geometry,
   name~ : String? = None,
@@ -44,16 +49,19 @@ pub fn Collision::new(
 }
 
 ///|
+/// Returns a copy of this collision with `name` set; the receiver is returned unmodified.
 pub fn Collision::with_name(self : Collision, name : String) -> Collision {
   { ..self, name: Some(name), }
 }
 
 ///|
+/// Returns a copy of this collision with its `<origin>` replaced by `origin`.
 pub fn Collision::with_origin(self : Collision, origin : Origin) -> Collision {
   { ..self, origin, }
 }
 
 ///|
+/// Builds the inertial properties of a link from `mass` in kilograms and `inertia` in kg·m^2; `origin` locates the center-of-mass frame relative to the link frame and defaults to the link frame.
 pub fn Inertial::new(
   mass : Double,
   inertia : Inertia,
@@ -63,21 +71,25 @@ pub fn Inertial::new(
 }
 
 ///|
+/// Returns a copy of this inertial with its center-of-mass `origin` replaced.
 pub fn Inertial::with_origin(self : Inertial, origin : Origin) -> Inertial {
   { ..self, origin, }
 }
 
 ///|
+/// Creates an empty link named `name` with no inertial, no visuals, no collisions and no extension nodes.
 pub fn Link::new(name : String) -> Link {
   { name, inertial: None, visuals: [], collisions: [], extra: [], }
 }
 
 ///|
+/// Returns a copy of this link with `inertial` set, replacing any existing inertial.
 pub fn Link::with_inertial(self : Link, inertial : Inertial) -> Link {
   { ..self, inertial: Some(inertial), }
 }
 
 ///|
+/// Returns a copy of this link with `visual` appended; the original link's array is left unmodified.
 pub fn Link::add_visual(self : Link, visual : Visual) -> Link {
   let visuals = self.visuals.copy()
   visuals.push(visual)
@@ -85,6 +97,7 @@ pub fn Link::add_visual(self : Link, visual : Visual) -> Link {
 }
 
 ///|
+/// Returns a copy of this link with `collision` appended; the original link's array is left unmodified.
 pub fn Link::add_collision(self : Link, collision : Collision) -> Link {
   let collisions = self.collisions.copy()
   collisions.push(collision)
@@ -92,6 +105,7 @@ pub fn Link::add_collision(self : Link, collision : Collision) -> Link {
 }
 
 ///|
+/// Returns a copy of this link with `node` appended to the verbatim extension nodes preserved on serialization.
 pub fn Link::add_extra(self : Link, node : RawXmlNode) -> Link {
   let extra = self.extra.copy()
   extra.push(node)
@@ -99,6 +113,7 @@ pub fn Link::add_extra(self : Link, node : RawXmlNode) -> Link {
 }
 
 ///|
+/// Builds a joint of `joint_type` connecting the `parent` link to the `child` link. `origin` locates the child frame relative to the parent at zero joint position; `axis` (default `(1, 0, 0)`) is the motion axis in the child frame — a unit vector, joint rotation in radians, prismatic travel in metres.
 pub fn Joint::new(
   name : String,
   joint_type : JointType,
@@ -124,6 +139,7 @@ pub fn Joint::new(
 }
 
 ///|
+/// Builds a fixed joint (no motion) between `parent` and `child` with the given `origin`.
 pub fn Joint::fixed(
   name : String,
   parent~ : String,
@@ -134,6 +150,7 @@ pub fn Joint::fixed(
 }
 
 ///|
+/// Builds a revolute joint rotating about `axis` (default z) whose `limit` is required; lower/upper are in radians, effort in N·m and velocity in rad/s.
 pub fn Joint::revolute(
   name : String,
   parent~ : String,
@@ -146,6 +163,7 @@ pub fn Joint::revolute(
 }
 
 ///|
+/// Builds a continuous (unbounded rotation) joint about `axis` (default z). `limit`, when given, carries effort (N·m) and velocity (rad/s); URDF ignores lower/upper for continuous joints.
 pub fn Joint::continuous(
   name : String,
   parent~ : String,
@@ -162,6 +180,7 @@ pub fn Joint::continuous(
 }
 
 ///|
+/// Builds a prismatic joint translating along `axis` (default z) whose `limit` is required; lower/upper are in metres, effort in N and velocity in m/s.
 pub fn Joint::prismatic(
   name : String,
   parent~ : String,
@@ -174,6 +193,7 @@ pub fn Joint::prismatic(
 }
 
 ///|
+/// Builds a floating joint with six degrees of freedom between `parent` and `child`; `axis` and `limit` are not used.
 pub fn Joint::floating(
   name : String,
   parent~ : String,
@@ -184,6 +204,7 @@ pub fn Joint::floating(
 }
 
 ///|
+/// Builds a planar joint allowing translation in the plane perpendicular to `axis` (default z) plus rotation about it.
 pub fn Joint::planar(
   name : String,
   parent~ : String,
@@ -195,26 +216,31 @@ pub fn Joint::planar(
 }
 
 ///|
+/// Returns a copy of this joint with its `<origin>` replaced.
 pub fn Joint::with_origin(self : Joint, origin : Origin) -> Joint {
   { ..self, origin, }
 }
 
 ///|
+/// Returns a copy of this joint with its axis of motion set to `axis`, which should be a unit vector.
 pub fn Joint::with_axis(self : Joint, axis : Vec3) -> Joint {
   { ..self, axis, }
 }
 
 ///|
+/// Returns a copy of this joint with `limit` attached; required for revolute and prismatic joints (bounds in radians or metres respectively).
 pub fn Joint::with_limit(self : Joint, limit : JointLimit) -> Joint {
   { ..self, limit: Some(limit), }
 }
 
 ///|
+/// Returns a copy of this joint with `dynamics` (viscous damping and Coulomb friction) attached.
 pub fn Joint::with_dynamics(self : Joint, dynamics : JointDynamics) -> Joint {
   { ..self, dynamics: Some(dynamics), }
 }
 
 ///|
+/// Returns a copy of this joint with `calibration` (rising/falling reference positions, in the joint's units) attached.
 pub fn Joint::with_calibration(
   self : Joint,
   calibration : JointCalibration,
@@ -223,6 +249,7 @@ pub fn Joint::with_calibration(
 }
 
 ///|
+/// Returns a copy of this joint with `controller` (soft position/velocity limits and stiffness gains) attached.
 pub fn Joint::with_safety_controller(
   self : Joint,
   controller : SafetyController,
@@ -231,11 +258,13 @@ pub fn Joint::with_safety_controller(
 }
 
 ///|
+/// Returns a copy of this joint coupled to another joint via `<mimic>`: this joint's position equals `multiplier * driver + offset`.
 pub fn Joint::with_mimic(self : Joint, mimic : JointMimic) -> Joint {
   { ..self, mimic: Some(mimic), }
 }
 
 ///|
+/// Returns a copy of this joint with `node` appended to the verbatim extension nodes preserved on serialization.
 pub fn Joint::add_extra(self : Joint, node : RawXmlNode) -> Joint {
   let extra = self.extra.copy()
   extra.push(node)
@@ -243,6 +272,7 @@ pub fn Joint::add_extra(self : Joint, node : RawXmlNode) -> Joint {
 }
 
 ///|
+/// Builds a `transmission_interface/SimpleTransmission` mapping one actuator onto one joint: `joint_name` and `actuator_name` both claim `hardware_interface`, and `reduction` is the actuator-to-joint mechanical reduction (1.0 means direct drive) stored as the actuator's `mechanical_reduction`.
 pub fn Transmission::simple(
   name : String,
   joint_name : String,
@@ -265,6 +295,7 @@ pub fn Transmission::simple(
 }
 
 ///|
+/// Creates an empty robot named `name`. `version` is written to the `<robot>` element when set; `documentation` is emitted as an XML comment above the element. Links, joints, materials, transmissions and loop constraints all start empty.
 pub fn Robot::new(
   name : String,
   version~ : String? = None,
@@ -296,16 +327,19 @@ pub fn Robot::add_loop_constraint(
 }
 
 ///|
+/// Returns a copy of this robot with `version` set on the `<robot>` element.
 pub fn Robot::with_version(self : Robot, version : String) -> Robot {
   { ..self, version: Some(version), }
 }
 
 ///|
+/// Returns a copy of this robot whose `documentation` string is emitted as an XML comment above the `<robot>` element.
 pub fn Robot::with_documentation(self : Robot, documentation : String) -> Robot {
   { ..self, documentation, }
 }
 
 ///|
+/// Returns a copy of this robot with `material` appended to the named materials table.
 pub fn Robot::add_material(self : Robot, material : Material) -> Robot {
   let materials = self.materials.copy()
   materials.push(material)
@@ -313,6 +347,7 @@ pub fn Robot::add_material(self : Robot, material : Material) -> Robot {
 }
 
 ///|
+/// Returns a copy of this robot with `link` appended to the link list; the original array is left unmodified.
 pub fn Robot::add_link(self : Robot, link : Link) -> Robot {
   let links = self.links.copy()
   links.push(link)
@@ -320,6 +355,7 @@ pub fn Robot::add_link(self : Robot, link : Link) -> Robot {
 }
 
 ///|
+/// Returns a copy of this robot with every link in `links` appended in order; the original array is left unmodified.
 pub fn Robot::add_links(self : Robot, links : Array[Link]) -> Robot {
   let out = self.links.copy()
   for link in links {
@@ -329,6 +365,7 @@ pub fn Robot::add_links(self : Robot, links : Array[Link]) -> Robot {
 }
 
 ///|
+/// Returns a copy of this robot with `joint` appended to the joint list; the original array is left unmodified.
 pub fn Robot::add_joint(self : Robot, joint : Joint) -> Robot {
   let joints = self.joints.copy()
   joints.push(joint)
@@ -336,6 +373,7 @@ pub fn Robot::add_joint(self : Robot, joint : Joint) -> Robot {
 }
 
 ///|
+/// Returns a copy of this robot with every joint in `joints` appended in order; the original array is left unmodified.
 pub fn Robot::add_joints(self : Robot, joints : Array[Joint]) -> Robot {
   let out = self.joints.copy()
   for joint in joints {
@@ -345,6 +383,7 @@ pub fn Robot::add_joints(self : Robot, joints : Array[Joint]) -> Robot {
 }
 
 ///|
+/// Returns a copy of this robot with `transmission` appended to the transmission list; the original array is left unmodified.
 pub fn Robot::add_transmission(
   self : Robot,
   transmission : Transmission,
@@ -355,6 +394,7 @@ pub fn Robot::add_transmission(
 }
 
 ///|
+/// Returns a copy of this robot with `node` appended to the verbatim extension nodes (e.g. `<gazebo>`) preserved on serialization.
 pub fn Robot::add_extra(self : Robot, node : RawXmlNode) -> Robot {
   let extra = self.extra.copy()
   extra.push(node)
@@ -362,6 +402,7 @@ pub fn Robot::add_extra(self : Robot, node : RawXmlNode) -> Robot {
 }
 
 ///|
+/// Returns the first link named `name`, or `None` if no link in the list matches; names are not required to be unique.
 pub fn Robot::get_link(self : Robot, name : String) -> Link? {
   for link in self.links {
     if link.name == name {
@@ -372,6 +413,7 @@ pub fn Robot::get_link(self : Robot, name : String) -> Link? {
 }
 
 ///|
+/// Returns the first joint named `name`, or `None` if no joint in the list matches; names are not required to be unique.
 pub fn Robot::get_joint(self : Robot, name : String) -> Joint? {
   for joint in self.joints {
     if joint.name == name {

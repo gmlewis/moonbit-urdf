@@ -16,11 +16,15 @@ pub fn fmt_num(n : Double) -> String {
 }
 
 ///|
+/// Formats a 3D vector as three space-separated numbers using `fmt_num`,
+/// matching the URDF `x y z` attribute syntax.
 pub fn fmt_vec3(v : Vec3) -> String {
   "\{fmt_num(v.0)} \{fmt_num(v.1)} \{fmt_num(v.2)}"
 }
 
 ///|
+/// Formats an RGBA color as four space-separated numbers using `fmt_num`,
+/// matching the URDF `rgba` attribute syntax.
 pub fn fmt_rgba(c : Rgba) -> String {
   "\{fmt_num(c.r)} \{fmt_num(c.g)} \{fmt_num(c.b)} \{fmt_num(c.a)}"
 }

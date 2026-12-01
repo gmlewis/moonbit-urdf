@@ -17,6 +17,10 @@ pub fn Inertia::to_matrix(self : Inertia) -> Matrix3x3 {
 }
 
 ///|
+/// Builds an `Inertia` (tensor units kg·m²) from a 3x3 matrix. Off-diagonal
+/// entries are symmetrized by averaging `m[i][j]` and `m[j][i]`, so a slightly
+/// asymmetric matrix still yields a valid symmetric inertia tensor. The tensor
+/// is expressed in the same frame as `m`.
 pub fn Inertia::from_matrix(m : Matrix3x3) -> Inertia {
   {
     ixx: m.m00,
@@ -29,6 +33,8 @@ pub fn Inertia::from_matrix(m : Matrix3x3) -> Inertia {
 }
 
 ///|
+/// Element-wise sum of two inertia tensors (kg·m²), useful for combining
+/// rigid sub-parts expressed in the same frame.
 pub fn Inertia::add(self : Inertia, other : Inertia) -> Inertia {
   {
     ixx: self.ixx + other.ixx,
@@ -41,6 +47,8 @@ pub fn Inertia::add(self : Inertia, other : Inertia) -> Inertia {
 }
 
 ///|
+/// Multiplies every component of the inertia tensor (kg·m²) by `factor`;
+/// scales a tensor by a unitless scalar such as a mass ratio.
 pub fn Inertia::scale(self : Inertia, factor : Double) -> Inertia {
   {
     ixx: self.ixx * factor,
@@ -78,6 +86,10 @@ pub fn Inertia::shift_by_offset(
 }
 
 ///|
+/// Solid box with side lengths `sx`, `sy`, `sz` (m), centered on the origin of
+/// its inertial frame and axis-aligned with it. The resulting tensor
+/// (kg·m²) is diagonal with `mass*(sy²+sz²)/12` etc. `origin` records where the
+/// box's center of mass sits relative to the parent link frame; `mass` is in kg.
 pub fn Inertial::from_box(
   sx : Double,
   sy : Double,
@@ -92,6 +104,8 @@ pub fn Inertial::from_box(
 }
 
 ///|
+/// Like `Inertial::from_box`, but derives the mass from the box volume (m³)
+/// and `density` (kg/m³) instead of taking it explicitly.
 pub fn Inertial::from_box_density(
   sx : Double,
   sy : Double,
@@ -104,6 +118,10 @@ pub fn Inertial::from_box_density(
 }
 
 ///|
+/// Solid cylinder with `radius` (m) and `length` (m), centered on the origin of
+/// its inertial frame with its axis along the local z axis. The resulting
+/// tensor (kg·m²) is diagonal with `izz = mass*r²/2` about the axis and
+/// `ixx = iyy = mass*(3r²+L²)/12` perpendicular to it. `mass` is in kg.
 pub fn Inertial::from_cylinder(
   radius : Double,
   length : Double,
@@ -116,6 +134,8 @@ pub fn Inertial::from_cylinder(
 }
 
 ///|
+/// Like `Inertial::from_cylinder`, but derives the mass from the cylinder
+/// volume (m³) and `density` (kg/m³) instead of taking it explicitly.
 pub fn Inertial::from_cylinder_density(
   radius : Double,
   length : Double,
@@ -132,6 +152,10 @@ pub fn Inertial::from_cylinder_density(
 }
 
 ///|
+/// Hollow (tube) cylinder with `inner_radius`, `outer_radius`, and `length`
+/// (all m), centered on the origin of its inertial frame with its axis along
+/// the local z axis. Masses are in kg and the resulting tensor (kg·m²) is
+/// diagonal, with the axial term `izz = mass*(r_o²+r_i²)/2`.
 pub fn Inertial::from_tube(
   inner_radius : Double,
   outer_radius : Double,
@@ -146,6 +170,8 @@ pub fn Inertial::from_tube(
 }
 
 ///|
+/// Like `Inertial::from_tube`, but derives the mass from the annular
+/// cross-section area (m²), `length` (m), and `density` (kg/m³).
 pub fn Inertial::from_tube_density(
   inner_radius : Double,
   outer_radius : Double,
@@ -160,6 +186,9 @@ pub fn Inertial::from_tube_density(
 }
 
 ///|
+/// Solid sphere of `radius` (m), centered on the origin of its inertial frame.
+/// The resulting tensor (kg·m²) is isotropic: `i = 2/5 * mass * r²` on every
+/// diagonal entry. `mass` is in kg.
 pub fn Inertial::from_sphere(
   radius : Double,
   mass~ : Double,
@@ -170,6 +199,8 @@ pub fn Inertial::from_sphere(
 }
 
 ///|
+/// Like `Inertial::from_sphere`, but derives the mass from the sphere volume
+/// (m³) and `density` (kg/m³) instead of taking it explicitly.
 pub fn Inertial::from_sphere_density(
   radius : Double,
   density~ : Density,
@@ -180,6 +211,10 @@ pub fn Inertial::from_sphere_density(
 }
 
 ///|
+/// Builds an `Inertial` from a `Geometry` and a `density` (kg/m³), deriving
+/// mass from the primitive's volume. Returns `None` for `Mesh` geometries,
+/// whose volume is not known analytically; use `Inertial::from_triangles` or
+/// `from_triangles_mm` for meshes instead.
 pub fn Inertial::from_geometry_density(
   geom : Geometry,
   density~ : Density,

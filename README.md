@@ -15,7 +15,7 @@ the upcoming `gmlewis/cad` package imports alongside `gmlewis/step`.
 
 ## Quick start
 
-```moonbit
+```moonbit nocheck
 let robot = @urdf.Robot::new("demo")
   .add_link(
     @urdf.Link::new("base").with_inertial(
@@ -43,21 +43,61 @@ let robot = @urdf.Robot::new("demo")
 robot.write_urdf(Some("demo.urdf"), checked=true)
 ```
 
+Round-tripping the model is also exercised by the test suite:
+
+```mbt check
+///|
+test "serialize and reparse a two-link robot" {
+  let robot = @urdf.Robot::new("demo")
+    .add_link(@urdf.Link::new("base"))
+    .add_link(@urdf.Link::new("arm"))
+    .add_joint(
+      @urdf.Joint::revolute(
+        "shoulder",
+        parent="base",
+        child="arm",
+        axis=(0.0, 0.0, 1.0),
+        limit=@urdf.JointLimit::new(
+          lower=Some(-1.5),
+          upper=Some(1.5),
+          effort=10.0,
+          velocity=2.0,
+        ),
+      ),
+    )
+  let xml = robot.to_urdf_xml()
+  inspect(xml.contains("<robot name=\"demo\">"), content="true")
+  match @urdf.parse_urdf_from_string_result(xml) {
+    @urdf.ParseUrdfResult::Ok(parsed) =>
+      inspect(parsed.links.length(), content="2")
+    @urdf.ParseUrdfResult::Err(info) =>
+      fail(@urdf.format_urdf_parse_error(info))
+  }
+}
+```
+
 ### Mate connectors and kinematics
 
-```moonbit
+```moonbit nocheck
+///|
 let hip = @urdf.MateConnector::from_mm_deg("hip", x=100.0, axis=(1.0, 0.0, 0.0))
+
+///|
 let leg = @urdf.MateConnector::new("leg_mount")
+
+///|
 let joint = @urdf.Joint::from_mates(
-  "hip_joint", @urdf.JointType::Revolute,
-  parent_link="base", parent_mate=hip,
-  child_link="leg", child_mate=leg,
+  "hip_joint",
+  @urdf.JointType::Revolute,
+  parent_link="base",
+  parent_mate=hip,
+  child_link="leg",
+  child_mate=leg,
   limit=Some(@urdf.JointLimit::new(effort=20.0, velocity=5.0)),
 )
 
-let poses = robot.forward_kinematics(
-  joint_positions={ "hip_joint": 0.5 },
-)
+///|
+let poses = robot.forward_kinematics(joint_positions={ "hip_joint": 0.5 })
 ```
 
 Joint axes follow the shared `MatePair::resolve` convention, including the
@@ -66,8 +106,10 @@ joint points the same way as the CAD-side mate.
 
 ### Inertia from CAD meshes
 
-```moonbit
+```moonbit nocheck
 // triangles is Array[(Vec3, Vec3, Vec3)] in millimeters.
+
+///|
 let inertial = @urdf.Inertial::from_triangles_mm(
   triangles,
   density=@urdf.Density::pla(),
@@ -76,7 +118,7 @@ let inertial = @urdf.Inertial::from_triangles_mm(
 
 ### Lossless parsing
 
-```moonbit
+```moonbit nocheck
 match @urdf.parse_urdf_from_string_result(xml) {
   @urdf.ParseUrdfResult::Ok(robot) => { /* ... */ }
   @urdf.ParseUrdfResult::Err(info) =>
@@ -107,6 +149,22 @@ python3 scripts/validate_urdf.py robot.urdf     # structural/physics checks
 parents, cycles, disconnected roots) and physical warnings (non-positive mass,
 non-physical inertia), while `Robot::write_urdf(..., checked=true)` refuses to
 write an invalid model.
+
+## API documentation
+
+Doc comments on every public declaration feed hover docs in editors and the
+command line:
+
+```bash
+moon doc                          # static site into _build/doc/
+moon doc --serve                  # ... served locally
+moon ide doc 'Robot'              # a type and its methods
+moon ide doc 'Robot::new'         # signature + doc for one symbol
+moon ide doc ''                   # every symbol in the package
+```
+
+`moon info` regenerates `pkg.generated.mbti`, the committed public-API
+surface; CI fails on unreviewed changes to it.
 
 ## License
 

@@ -4,12 +4,16 @@
 ///|
 #derive(Debug, Eq)
 pub(all) enum Severity {
+  /// Severity of a `Diagnostic`: `Info`/`Warning` are advisory, `Error` means
+  /// the model is invalid (for example `Robot::to_urdf_file_checked` aborts).
   Info
   Warning
   Error
 }
 
 ///|
+/// True only for `Severity::Error`; `Info` and `Warning` diagnostics do not
+/// fail validation.
 pub fn Severity::is_error(self : Severity) -> Bool {
   match self {
     Error => true
@@ -18,13 +22,25 @@ pub fn Severity::is_error(self : Severity) -> Bool {
 }
 
 ///|
+/// All severity values in increasing order of severity: `[Info, Warning, Error]`.
 pub fn Severity::all() -> Array[Severity] {
   [Info, Warning, Error]
 }
 
 ///|
+/// One validation finding about a robot model; see the variants for the
+/// topological and physical checks performed by `Robot::diagnostics`.
 #derive(Debug, Eq)
 pub(all) enum Diagnostic {
+  /// A single validation finding about a robot model. Variants carry the
+  /// offending link/joint name (and a detail string or value where relevant).
+  /// Topological checks: empty robot, duplicate link/joint names, missing
+  /// parent/child link references, self-loop joints, links with multiple
+  /// parent joints, kinematic cycles, disconnected graphs (multiple root
+  /// links), zero-length axes, missing or invalid joint limits, and invalid
+  /// mimic joints (unknown target or mimic cycle). Physical checks: invalid
+  /// geometry dimensions, non-positive mass, and non-physical inertia tensors
+  /// (non-positive principal moments or violation of the triangle inequality).
   EmptyRobot(String)
   DuplicateLinkName(String)
   DuplicateJointName(String)
@@ -44,6 +60,9 @@ pub(all) enum Diagnostic {
 }
 
 ///|
+/// Classifies this diagnostic. Mass/inertia problems are reported as
+/// `Warning`; every structural problem (duplicates, missing references,
+/// cycles, invalid limits, bad geometry) is an `Error`.
 pub fn Diagnostic::severity(self : Diagnostic) -> Severity {
   match self {
     NonPositiveMass(_, _) | NonPhysicalInertia(_, _) => Warning
@@ -52,6 +71,8 @@ pub fn Diagnostic::severity(self : Diagnostic) -> Severity {
 }
 
 ///|
+/// Human-readable one-line description of the diagnostic, including the
+/// offending link/joint name and a detail string where applicable.
 pub fn Diagnostic::message(self : Diagnostic) -> String {
   match self {
     EmptyRobot(name) => "robot \"\{name}\" has no links"
@@ -177,6 +198,18 @@ pub fn Robot::root_link(self : Robot) -> String? {
 }
 
 ///|
+/// Runs the full validation suite and returns every problem found. Checks:
+/// empty robot; duplicate link and joint names; joints referencing missing
+/// parent/child links; self-loop joints; links with more than one parent
+/// joint; zero-length axes on revolute/continuous/prismatic/planar joints;
+/// missing `<limit>` on revolute/prismatic joints and invalid limits
+/// (negative effort/velocity, lower bound above upper); mimic joints with an
+/// unknown target or a mimic cycle; kinematic cycles via parent-pointer
+/// traversal; more than one root link (disconnected graph); invalid geometry
+/// dimensions (non-positive box/cylinder/sphere sizes, empty mesh filename);
+/// non-positive mass; and non-physical inertia (non-positive principal
+/// moments or violated triangle inequality). Severity per diagnostic is
+/// given by `Diagnostic::severity`.
 pub fn Robot::diagnostics(self : Robot) -> Array[Diagnostic] {
   let out : Array[Diagnostic] = []
   let n_links = self.links.length()
@@ -390,6 +423,8 @@ pub fn Robot::diagnostics(self : Robot) -> Array[Diagnostic] {
 }
 
 ///|
+/// True when `diagnostics()` reports at least one `Error`-severity problem;
+/// warnings alone return `false`.
 pub fn Robot::has_errors(self : Robot) -> Bool {
   self.diagnostics().any(fn(d) { d.severity().is_error() })
 }

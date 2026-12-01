@@ -5,36 +5,43 @@ pub struct Length {
 }
 
 ///|
+/// Creates a `Length` from a value in meters, the URDF/SI base unit.
 pub fn Length::m(value : Double) -> Length {
   { meters: value, }
 }
 
 ///|
+/// Creates a `Length` from a value in centimeters (1 cm = 0.01 m).
 pub fn Length::cm(value : Double) -> Length {
   { meters: value * 0.01, }
 }
 
 ///|
+/// Creates a `Length` from a value in millimeters (1 mm = 0.001 m).
 pub fn Length::mm(value : Double) -> Length {
   { meters: value * 0.001, }
 }
 
 ///|
+/// Creates a `Length` from a value in international inches (1 in = 0.0254 m).
 pub fn Length::inches(value : Double) -> Length {
   { meters: value * 0.0254, }
 }
 
 ///|
+/// Returns the length in meters.
 pub fn Length::to_m(self : Length) -> Double {
   self.meters
 }
 
 ///|
+/// Returns the length in millimeters.
 pub fn Length::to_mm(self : Length) -> Double {
   self.meters * 1000.0
 }
 
 ///|
+/// Returns a new `Length` scaled by `factor` (unitless); the result stays in meters.
 pub fn Length::scale(self : Length, factor : Double) -> Length {
   { meters: self.meters * factor, }
 }
@@ -61,21 +68,25 @@ pub struct Angle {
 }
 
 ///|
+/// Creates an `Angle` from a value in radians, the URDF/SI base unit.
 pub fn Angle::rad(value : Double) -> Angle {
   { radians: value, }
 }
 
 ///|
+/// Creates an `Angle` from a value in degrees, converting to radians internally.
 pub fn Angle::deg(value : Double) -> Angle {
   { radians: value * @math.PI / 180.0, }
 }
 
 ///|
+/// Returns the angle in radians.
 pub fn Angle::to_rad(self : Angle) -> Double {
   self.radians
 }
 
 ///|
+/// Returns the angle in degrees.
 pub fn Angle::to_deg(self : Angle) -> Double {
   self.radians * 180.0 / @math.PI
 }
@@ -102,26 +113,31 @@ pub struct Mass {
 }
 
 ///|
+/// Creates a `Mass` from a value in kilograms, the URDF/SI base unit.
 pub fn Mass::kg(value : Double) -> Mass {
   { kilograms: value, }
 }
 
 ///|
+/// Creates a `Mass` from a value in grams (1 g = 0.001 kg).
 pub fn Mass::grams(value : Double) -> Mass {
   { kilograms: value * 0.001, }
 }
 
 ///|
+/// Creates a `Mass` from a value in avoirdupois pounds (1 lb = 0.45359237 kg).
 pub fn Mass::lbs(value : Double) -> Mass {
   { kilograms: value * 0.45359237, }
 }
 
 ///|
+/// Returns the mass in kilograms.
 pub fn Mass::to_kg(self : Mass) -> Double {
   self.kilograms
 }
 
 ///|
+/// Returns the mass in grams.
 pub fn Mass::to_grams(self : Mass) -> Double {
   self.kilograms * 1000.0
 }
@@ -143,16 +159,19 @@ pub struct Density {
 }
 
 ///|
+/// Creates a `Density` from a value in kilograms per cubic meter, the URDF/SI base unit.
 pub fn Density::kg_per_m3(value : Double) -> Density {
   { kg_per_m3: value, }
 }
 
 ///|
+/// Creates a `Density` from a value in grams per cubic centimeter (1 g/cm³ = 1000 kg/m³).
 pub fn Density::g_per_cm3(value : Double) -> Density {
   { kg_per_m3: value * 1000.0, }
 }
 
 ///|
+/// Returns the density in kilograms per cubic meter.
 pub fn Density::to_kg_per_m3(self : Density) -> Double {
   self.kg_per_m3
 }

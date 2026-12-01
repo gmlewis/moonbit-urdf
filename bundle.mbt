@@ -2,21 +2,35 @@
 /// Multi-file ROS package bundle export.
 
 ///|
+/// A mesh file to embed in the bundle, addressed by its bundle-relative path.
 pub(all) struct MeshAsset {
+  /// Path of the mesh relative to the bundle root (e.g. `"meshes/link.stl"`).
   rel_path : String
+  /// Raw file contents written verbatim to `rel_path` when the bundle is exported.
   bytes : Bytes
 }
 
 ///|
+/// A complete ROS 2 package bundle: the robot model plus mesh assets and the
+/// options for the companion MJCF file. Build one with `UrdfBundle::new`,
+/// attach meshes with `add_mesh_bytes`/`add_mesh_text`, and export with
+/// `write_to_dir`.
 pub(all) struct UrdfBundle {
+  /// ROS package name written to `package.xml` and used as the URDF file name.
   package_name : String
+  /// The robot model to export.
   robot : Robot
+  /// Mesh assets to copy into the bundle, in insertion order.
   meshes : Array[MeshAsset]
   /// Simulation options for `mjcf/<robot>.xml`; `None` uses legacy defaults.
   mjcf_options : MjcfOptions?
 }
 
 ///|
+/// Creates an empty bundle for `robot` under `package_name`. The mesh list
+/// starts empty and `mjcf_options` is `None` (legacy MJCF defaults); add
+/// meshes with `add_mesh_bytes`/`add_mesh_text` and set MJCF options with
+/// `with_mjcf_options`.
 pub fn UrdfBundle::new(package_name : String, robot : Robot) -> UrdfBundle {
   { package_name, robot, meshes: [], mjcf_options: None, }
 }
@@ -31,6 +45,9 @@ pub fn UrdfBundle::with_mjcf_options(
 }
 
 ///|
+/// Returns a copy of the bundle with `bytes` added as a mesh asset at
+/// `rel_path` (relative to the bundle root). Existing meshes are preserved;
+/// no validation of the path or mesh contents is performed.
 pub fn UrdfBundle::add_mesh_bytes(
   self : UrdfBundle,
   rel_path : String,
@@ -42,6 +59,8 @@ pub fn UrdfBundle::add_mesh_bytes(
 }
 
 ///|
+/// Like `add_mesh_bytes`, but takes the mesh file contents as a UTF-8 string
+/// (useful for ASCII STL or DAE) and encodes them before storing.
 pub fn UrdfBundle::add_mesh_text(
   self : UrdfBundle,
   rel_path : String,

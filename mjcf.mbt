@@ -17,6 +17,9 @@ pub(all) enum MjcfActuator {
 }
 
 ///|
+/// Emits a `<motor>` (direct torque/force actuator) into the MJCF
+/// `<actuator>` section, limited to `[ctrl_min, ctrl_max]`; `gear` is the
+/// motor-to-joint gear ratio and is omitted from the XML when it is 1.0.
 pub fn MjcfActuator::motor(
   joint~ : String,
   name~ : String = "",
@@ -28,6 +31,9 @@ pub fn MjcfActuator::motor(
 }
 
 ///|
+/// Emits a `<position>` servo into the MJCF `<actuator>` section: proportional
+/// position control with gains `kp` (and derivative gain `kv`), control range
+/// `[ctrl_min, ctrl_max]`, and an optional symmetric force limit (`forcerange`).
 pub fn MjcfActuator::position(
   joint~ : String,
   name~ : String = "",
@@ -41,6 +47,9 @@ pub fn MjcfActuator::position(
 }
 
 ///|
+/// Emits a `<velocity>` servo into the MJCF `<actuator>` section: velocity
+/// control with gain `kv`, control range `[ctrl_min, ctrl_max]`, and an
+/// optional symmetric force limit (`forcerange`).
 pub fn MjcfActuator::velocity(
   joint~ : String,
   name~ : String = "",
@@ -58,7 +67,11 @@ pub fn MjcfActuator::velocity(
 /// The defaults reproduce the original exporter's structure; the CAD compiler
 /// fills these in for a standing-pose, contact-clean RL model.
 pub(all) struct MjcfOptions {
+  /// Value of the `<compiler meshdir=...>` attribute; mesh file references in
+  /// `<mesh file=...>` are resolved relative to it (e.g. `"../meshes"` from
+  /// the MJCF file's location in a bundle).
   mesh_dir : String
+  /// Emit a floor `<geom type="plane">` in `<worldbody>`.
   include_floor : Bool
   /// World Z lift for the root free body. Computed from the home pose's
   /// lowest collision geometry when `None` and `home_qpos` is non-empty.
@@ -72,12 +85,18 @@ pub(all) struct MjcfOptions {
   freeze_joints : Array[String]
   /// Default joint damping (N*m*s/rad) and reflected armature (kg*m^2).
   default_damping : Double
+  /// Default armature (reflected rotor inertia, kg·m²) applied to joints.
   default_armature : Double
   /// Emit `<contact><exclude>` pairs for adjacent and loop-constrained bodies.
   exclude_adjacent_contacts : Bool
 }
 
 ///|
+/// Builds the options for `Robot::to_mjcf_with_options`. Loop-closure
+/// constraints from the robot are always emitted as `<equality><connect>`
+/// elements pairing two anchor sites, regardless of these options; the
+/// options control mesh location, floor, root height, keyframe, actuators,
+/// contact exclusions, and joint defaults.
 pub fn MjcfOptions::new(
   mesh_dir~ : String = "meshes",
   include_floor~ : Bool = true,

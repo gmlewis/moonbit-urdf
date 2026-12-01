@@ -7,31 +7,37 @@ pub fn v3_add(a : Vec3, b : Vec3) -> Vec3 {
 }
 
 ///|
+/// Returns the component-wise difference `a - b`.
 pub fn v3_sub(a : Vec3, b : Vec3) -> Vec3 {
   (a.0 - b.0, a.1 - b.1, a.2 - b.2)
 }
 
 ///|
+/// Returns the component-wise product `a` scaled by `s` in every axis.
 pub fn v3_scale(a : Vec3, s : Double) -> Vec3 {
   (a.0 * s, a.1 * s, a.2 * s)
 }
 
 ///|
+/// Returns the inner (dot) product of `a` and `b`; for unit vectors this is the cosine of the angle between them.
 pub fn v3_dot(a : Vec3, b : Vec3) -> Double {
   a.0 * b.0 + a.1 * b.1 + a.2 * b.2
 }
 
 ///|
+/// Returns the right-handed cross product of `a` and `b`; the result is perpendicular to both, with magnitude `|a||b|sin(theta)`.
 pub fn v3_cross(a : Vec3, b : Vec3) -> Vec3 {
   (a.1 * b.2 - a.2 * b.1, a.2 * b.0 - a.0 * b.2, a.0 * b.1 - a.1 * b.0)
 }
 
 ///|
+/// Returns the Euclidean (L2) norm of `a`.
 pub fn v3_len(a : Vec3) -> Double {
   v3_dot(a, a).sqrt()
 }
 
 ///|
+/// Returns the unit vector in the direction of `a`; returns the zero vector when `a` has length below `1.0e-15` instead of dividing by zero.
 pub fn v3_norm(a : Vec3) -> Vec3 {
   let len = v3_len(a)
   if len < 1.0e-15 {
@@ -45,18 +51,28 @@ pub fn v3_norm(a : Vec3) -> Vec3 {
 /// A 3x3 matrix stored in row-major order.
 #derive(Debug, Eq)
 pub(all) struct Matrix3x3 {
+  /// Row 0, column 0 entry (row-major, dimensionless).
   m00 : Double
+  /// Row 0, column 1 entry (row-major, dimensionless).
   m01 : Double
+  /// Row 0, column 2 entry (row-major, dimensionless).
   m02 : Double
+  /// Row 1, column 0 entry (row-major, dimensionless).
   m10 : Double
+  /// Row 1, column 1 entry (row-major, dimensionless).
   m11 : Double
+  /// Row 1, column 2 entry (row-major, dimensionless).
   m12 : Double
+  /// Row 2, column 0 entry (row-major, dimensionless).
   m20 : Double
+  /// Row 2, column 1 entry (row-major, dimensionless).
   m21 : Double
+  /// Row 2, column 2 entry (row-major, dimensionless).
   m22 : Double
 }
 
 ///|
+/// Returns the 3x3 identity matrix.
 pub fn Matrix3x3::identity() -> Matrix3x3 {
   {
     m00: 1.0,
@@ -72,6 +88,7 @@ pub fn Matrix3x3::identity() -> Matrix3x3 {
 }
 
 ///|
+/// Returns the transpose of `self`; for an orthonormal rotation matrix this equals its inverse.
 pub fn Matrix3x3::transpose(self : Matrix3x3) -> Matrix3x3 {
   {
     m00: self.m00,
@@ -87,6 +104,7 @@ pub fn Matrix3x3::transpose(self : Matrix3x3) -> Matrix3x3 {
 }
 
 ///|
+/// Returns the matrix product `self * other` in the standard row-major convention, i.e. `other` is applied to vectors before `self`.
 pub fn Matrix3x3::mul(self : Matrix3x3, other : Matrix3x3) -> Matrix3x3 {
   {
     m00: self.m00 * other.m00 + self.m01 * other.m10 + self.m02 * other.m20,
@@ -102,6 +120,7 @@ pub fn Matrix3x3::mul(self : Matrix3x3, other : Matrix3x3) -> Matrix3x3 {
 }
 
 ///|
+/// Returns `self` applied to the column vector `v`.
 pub fn Matrix3x3::apply(self : Matrix3x3, v : Vec3) -> Vec3 {
   (
     self.m00 * v.0 + self.m01 * v.1 + self.m02 * v.2,
@@ -186,11 +205,13 @@ pub(all) struct Transform {
 }
 
 ///|
+/// Returns the identity transform: no rotation, zero translation.
 pub fn Transform::identity() -> Transform {
   { rot: Matrix3x3::identity(), trans: (0.0, 0.0, 0.0), }
 }
 
 ///|
+/// Builds a transform from a URDF `<origin>`: the rotation comes from the fixed-axis roll/pitch/yaw `rpy` (radians) and the translation is `xyz` (metres).
 pub fn Transform::from_origin(origin : Origin) -> Transform {
   {
     rot: rotation_matrix_rpy(origin.rpy.0, origin.rpy.1, origin.rpy.2),
@@ -199,6 +220,7 @@ pub fn Transform::from_origin(origin : Origin) -> Transform {
 }
 
 ///|
+/// Converts `self` back into an `Origin`: the translation becomes `xyz` (metres) and the rotation is re-expressed as fixed-axis roll/pitch/yaw radians via `matrix_to_rpy`.
 pub fn Transform::to_origin(self : Transform) -> Origin {
   { xyz: self.trans, rpy: matrix_to_rpy(self.rot), }
 }
@@ -213,6 +235,7 @@ pub fn Transform::compose(self : Transform, other : Transform) -> Transform {
 }
 
 ///|
+/// Returns the inverse transform: `R` transposed with translation `-R^T * t`. Assumes the rotation part is orthonormal; a non-orthonormal matrix is transposed, not truly inverted.
 pub fn Transform::inverse(self : Transform) -> Transform {
   let rt = self.rot.transpose()
   let neg_t = (-self.trans.0, -self.trans.1, -self.trans.2)
@@ -220,11 +243,13 @@ pub fn Transform::inverse(self : Transform) -> Transform {
 }
 
 ///|
+/// Returns the image of point `p` under this transform: rotation applied first, then translation. `p` and the result are in metres.
 pub fn Transform::apply_point(self : Transform, p : Vec3) -> Vec3 {
   v3_add(self.rot.apply(p), self.trans)
 }
 
 ///|
+/// Returns the image of direction vector `v` under this transform: rotation only, the translation is ignored. Unit vectors stay unit.
 pub fn Transform::apply_dir(self : Transform, v : Vec3) -> Vec3 {
   self.rot.apply(v)
 }

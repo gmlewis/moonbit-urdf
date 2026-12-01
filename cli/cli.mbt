@@ -27,6 +27,12 @@ let no_short : Char = Int32::unsafe_to_char(0)
 //
 // This lets @cli validate numeric ranges (min/max) without requiring callers
 // to write manual checks.
+
+///|
+/// Specification for one command-line option. Build one with `opt_int`,
+/// `opt_double`, `opt_string`, `flag`, or `opt_vec3`, then pass the map of
+/// specs to `parse`. `min`/`max` (NaN = unbounded) are enforced by `parse`,
+/// which rejects out-of-range values with an error message.
 pub struct Arg {
   priv short : Char // 'NUL' = no short option
   priv help : String
@@ -46,6 +52,9 @@ enum ArgKind {
 }
 
 ///|
+/// Single-value integer option with a default. Named `--name`; `short` adds a
+/// single-character alias. Optional `min`/`max` bounds are validated by
+/// `parse`, which rejects out-of-range values (NaN default disables a bound).
 pub fn opt_int(
   default : Int32,
   short~ : Char = no_short,
@@ -74,6 +83,11 @@ pub fn opt_int(
 }
 
 ///|
+/// Single-value floating-point option with a default. Named `--name`;
+/// `short` adds a single-character alias. Optional `min`/`max` bounds are
+/// validated by `parse`, which rejects out-of-range values; set
+/// `min_exclusive`/`max_exclusive` for strict inequalities (NaN bound
+/// disables that side).
 pub fn opt_double(
   default : Double,
   short~ : Char = no_short,
@@ -96,6 +110,8 @@ pub fn opt_double(
 }
 
 ///|
+/// Single-value string option with no default. Named `--name`; `short` adds a
+/// single-character alias. Absent from the parsed arguments when not provided.
 pub fn opt_string(short~ : Char = no_short, help~ : String = "") -> Arg {
   Arg::{
     short,
@@ -110,6 +126,8 @@ pub fn opt_string(short~ : Char = no_short, help~ : String = "") -> Arg {
 }
 
 ///|
+/// Boolean flag option taking no value. Named `--name`; `short` adds a
+/// single-character alias. Reads as `false` unless present on the command line.
 pub fn flag(short~ : Char = no_short, help~ : String = "") -> Arg {
   Arg::{
     short,
@@ -129,6 +147,12 @@ pub fn flag(short~ : Char = no_short, help~ : String = "") -> Arg {
 // The multi-token form (`-t 1 2 3`) is folded into a single comma-joined
 // value by preprocess_argv before parsing; `-t 1,2,3` and `-t "1 2 3"` work
 // natively.
+
+///|
+/// Three-component floating-point option for vectors, named `--name`.
+/// Accepts `-t 1 2 3`, `-t 1,2,3`, `--name=1,2,3`, or `--name "1 2 3"`;
+/// a bare occurrence with no values is treated as absent. `short` adds a
+/// single-character alias.
 pub fn opt_vec3(short~ : Char = no_short, help~ : String = "") -> Arg {
   Arg::{
     short,
@@ -144,6 +168,12 @@ pub fn opt_vec3(short~ : Char = no_short, help~ : String = "") -> Arg {
 
 ///|
 // Parsed values wrapper.
+
+///|
+/// Result of a successful `parse`: the parsed flag/option values keyed by
+/// option name, plus the program name, raw argv, and the specs used to parse.
+/// Access values with `double`/`int`/`string_opt`/`bool_opt`/`doubles` or the
+/// specialized helpers such as `translate_xyz`.
 pub struct Args {
   priv matches : @argparse.Matches
   priv prog : String
@@ -419,11 +449,15 @@ pub async fn Args::int(self : Args, name : String) -> Int32 {
 }
 
 ///|
+/// Returns the boolean value of the flag `name`, or `false` when the flag was
+/// not passed. Does not validate that `name` was declared.
 pub fn Args::bool_opt(self : Args, name : String) -> Bool {
   self.matches.flags.get(name).unwrap_or(false)
 }
 
 ///|
+/// Returns the string value of option `name`, or `None` when the option is
+/// absent or holds anything other than exactly one value.
 pub fn Args::string_opt(self : Args, name : String) -> String? {
   match self.matches.values.get(name) {
     Some(vals) if vals.length() == 1 => Some(vals[0])
@@ -525,6 +559,12 @@ pub async fn Args::translate_xyz(
 //
 // This is intended to keep callers terse:
 //   let args_spec = @cli.with_translate({ "edge": ..., "out": ... })
+
+///|
+/// Adds the common translation bundle (`-t/--translate <x> <y> <z>` plus
+/// `--tx`/`--ty`/`--tz` fallbacks, millimeters, default 0.0) to an existing
+/// args map and returns the extended map. `--translate` overrides the
+/// individual axes when both are given.
 pub fn with_translate(
   args : Map[String, Arg],
   short_translate~ : Char = 't',
@@ -541,6 +581,8 @@ pub fn with_translate(
 }
 
 ///|
+/// Returns the boolean value of flag `name`, or `false` when the flag was not
+/// passed. Alias of `bool_opt`; does not validate that `name` was declared.
 pub fn Args::flag(self : Args, name : String) -> Bool {
   self.matches.flags.get(name).unwrap_or(false)
 }
