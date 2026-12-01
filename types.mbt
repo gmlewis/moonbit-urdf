@@ -479,15 +479,23 @@ pub fn LoopConstraint::connect(
 /// A complete URDF robot model.
 #derive(Debug, Eq)
 pub(all) struct Robot {
+  /// Robot name written to the `<robot name=...>` attribute.
   name : String
+  /// Optional model version.
   version : String?
+  /// Free-form documentation emitted as an XML comment above the robot element.
   documentation : String
+  /// Named visual materials referenced by link visuals.
   materials : Array[Material]
+  /// Rigid links, each with visuals, collisions and inertial properties.
   links : Array[Link]
+  /// Kinematic joints connecting the links.
   joints : Array[Joint]
+  /// Actuated joint transmission declarations.
   transmissions : Array[Transmission]
   /// Closed-chain constraints. URDF keeps them as comments; MJCF emits
   /// `<equality><connect>`.
   loop_constraints : Array[LoopConstraint]
+  /// Extension nodes preserved verbatim for round-tripping.
   extra : Array[RawXmlNode]
 }

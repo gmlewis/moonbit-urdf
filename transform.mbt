@@ -179,7 +179,9 @@ pub fn rotation_matrix_axis_angle(axis : Vec3, angle_rad : Double) -> Matrix3x3 
 /// A rigid transform: rotation followed by translation.
 #derive(Debug, Eq)
 pub(all) struct Transform {
+  /// 3x3 rotation matrix.
   rot : Matrix3x3
+  /// Translation vector.
   trans : Vec3
 }
 
