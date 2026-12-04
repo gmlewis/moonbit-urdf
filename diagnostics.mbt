@@ -105,26 +105,6 @@ pub fn Diagnostic::message(self : Diagnostic) -> String {
 }
 
 ///|
-fn link_exists(robot : Robot, name : String) -> Bool {
-  for link in robot.links {
-    if link.name == name {
-      return true
-    }
-  }
-  false
-}
-
-///|
-fn joint_exists(robot : Robot, name : String) -> Bool {
-  for joint in robot.joints {
-    if joint.name == name {
-      return true
-    }
-  }
-  false
-}
-
-///|
 fn geometry_problem(geometry : Geometry) -> String? {
   match geometry {
     Box((sx, sy, sz)) =>
@@ -172,18 +152,23 @@ fn inertia_problem(inertia : Inertia) -> String? {
 }
 
 ///|
+/// Names of every link that is the child of at least one joint.
+fn child_link_names(robot : Robot) -> Map[String, Unit] {
+  let children : Map[String, Unit] = Map([])
+  for joint in robot.joints {
+    children.set(joint.child, ())
+  }
+  children
+}
+
+///|
 /// Returns the unique root link, or `None` when there are zero or several.
 pub fn Robot::root_link(self : Robot) -> String? {
+  let child_names = child_link_names(self)
   let mut root : String? = None
   let mut count = 0
   for link in self.links {
-    let mut is_child = false
-    for joint in self.joints {
-      if joint.child == link.name {
-        is_child = true
-      }
-    }
-    if !is_child {
+    if !child_names.contains(link.name) {
       count = count + 1
       if root is None {
         root = Some(link.name)
@@ -216,6 +201,15 @@ pub fn Robot::diagnostics(self : Robot) -> Array[Diagnostic] {
   if n_links == 0 {
     out.push(EmptyRobot(self.name))
   }
+  // Name lookups used throughout the checks; built once up front.
+  let link_names : Map[String, Unit] = Map([])
+  for link in self.links {
+    link_names.set(link.name, ())
+  }
+  let joint_by_name : Map[String, Joint] = Map([])
+  for joint in self.joints {
+    joint_by_name.set(joint.name, joint)
+  }
   // Duplicate link names.
   let link_counts : Map[String, Int32] = Map([])
   for link in self.links {
@@ -245,10 +239,10 @@ pub fn Robot::diagnostics(self : Robot) -> Array[Diagnostic] {
   // Parent/child references, self loops, and joint-level checks.
   let child_counts : Map[String, Int32] = Map([])
   for joint in self.joints {
-    if !link_exists(self, joint.parent) {
+    if !link_names.contains(joint.parent) {
       out.push(MissingParentLink(joint.name, joint.parent))
     }
-    if !link_exists(self, joint.child) {
+    if !link_names.contains(joint.child) {
       out.push(MissingChildLink(joint.name, joint.child))
     }
     if joint.parent == joint.child {
@@ -305,7 +299,7 @@ pub fn Robot::diagnostics(self : Robot) -> Array[Diagnostic] {
     // Mimic target and mimic cycles.
     match joint.mimic {
       Some(mimic) =>
-        if !joint_exists(self, mimic.joint) {
+        if !joint_by_name.contains(mimic.joint) {
           out.push(
             InvalidMimicJoint(joint.name, "unknown target joint \{mimic.joint}"),
           )
@@ -317,7 +311,7 @@ pub fn Robot::diagnostics(self : Robot) -> Array[Diagnostic] {
               seen = true
               break
             }
-            let next : String? = match self.get_joint(current) {
+            let next : String? = match joint_by_name.get(current) {
               Some(other) =>
                 match other.mimic {
                   Some(m) => Some(m.joint)
@@ -343,7 +337,9 @@ pub fn Robot::diagnostics(self : Robot) -> Array[Diagnostic] {
       out.push(MultipleParentJoints(link.name))
     }
   }
-  // Cycle detection: walking parent pointers must terminate.
+  // Cycle detection: walking parent pointers must terminate. `clean` memoizes
+  // links whose parent chain is already known to be cycle-free, so a walk can
+  // stop as soon as it reaches one instead of re-walking to the root.
   let parent_map : Map[String, String] = Map([])
   for joint in self.joints {
     if !parent_map.contains(joint.child) {
@@ -351,23 +347,39 @@ pub fn Robot::diagnostics(self : Robot) -> Array[Diagnostic] {
     }
   }
   let cycle_reported : Map[String, Bool] = Map([])
+  let clean : Map[String, Unit] = Map([])
   for link in self.links {
+    let path : Array[String] = []
     let visited : Map[String, Bool] = Map([])
     let mut current = link.name
     let mut steps = 0
     let mut cycle = false
-    let limit = n_links + 1
-    while steps < limit {
+    let mut done = false
+    // A cycle-free walk never revisits a node (checked via `visited`), and
+    // visits at most one node per joint plus the start, so this bound is
+    // unreachable unless a cycle exists.
+    let limit = self.joints.length() + 1
+    while !done && steps < limit {
+      if clean.contains(current) {
+        done = true
+        break
+      }
       if visited.get(current).unwrap_or(false) {
         cycle = true
         break
       }
       visited.set(current, true)
+      path.push(current)
       match parent_map.get(current) {
         Some(parent) => current = parent
-        None => break
+        None => done = true
       }
       steps = steps + 1
+    }
+    if !cycle {
+      for name in path {
+        clean.set(name, ())
+      }
     }
     if cycle && !cycle_reported.get(link.name).unwrap_or(false) {
       cycle_reported.set(link.name, true)
@@ -377,13 +389,7 @@ pub fn Robot::diagnostics(self : Robot) -> Array[Diagnostic] {
   // Root count: a tree has exactly one root.
   let roots : Array[String] = []
   for link in self.links {
-    let mut is_child = false
-    for joint in self.joints {
-      if joint.child == link.name {
-        is_child = true
-      }
-    }
-    if !is_child {
+    if !child_counts.contains(link.name) {
       roots.push(link.name)
     }
   }

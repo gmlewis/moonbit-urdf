@@ -283,19 +283,28 @@ fn mjcf_write_inertial(
 }
 
 ///|
-fn mjcf_is_frozen(options : MjcfOptions, joint : Joint) -> Bool {
-  options.freeze_joints.contains(joint.name)
+fn mjcf_frozen_set(options : MjcfOptions) -> Map[String, Unit] {
+  let frozen : Map[String, Unit] = Map([])
+  for name in options.freeze_joints {
+    frozen.set(name, ())
+  }
+  frozen
+}
+
+///|
+fn mjcf_is_frozen(frozen : Map[String, Unit], joint : Joint) -> Bool {
+  frozen.get(joint.name) is Some(_)
 }
 
 ///|
 fn mjcf_write_joint(
   sb : StringBuilder,
   joint : Joint,
-  options : MjcfOptions,
+  frozen : Map[String, Unit],
   qpos_names : Array[String],
   level : Int32,
 ) -> Unit {
-  if mjcf_is_frozen(options, joint) {
+  if mjcf_is_frozen(frozen, joint) {
     return
   }
   match joint.joint_type {
@@ -512,17 +521,16 @@ fn mjcf_loop_sites(robot : Robot) -> Map[String, Array[(String, Vec3)]] {
 
 ///|
 fn mjcf_pair_key(a : String, b : String) -> String {
-  if a < b {
-    a + "|" + b
-  } else {
-    b + "|" + a
-  }
+  let (lo, hi) = if a < b { (a, b) } else { (b, a) }
+  // Length-prefix the first component so distinct pairs can never collide,
+  // even when names contain '|' or digits.
+  lo.length().to_string() + ":" + lo + hi
 }
 
 ///|
 fn mjcf_add_pair(
   pairs : Array[(String, String)],
-  keys : Array[String],
+  keys : Map[String, Unit],
   a : String,
   b : String,
 ) -> Unit {
@@ -530,8 +538,8 @@ fn mjcf_add_pair(
     return
   }
   let key = mjcf_pair_key(a, b)
-  if !keys.contains(key) {
-    keys.push(key)
+  if keys.get(key) is None {
+    keys.set(key, ())
     pairs.push((a, b))
   }
 }
@@ -539,7 +547,7 @@ fn mjcf_add_pair(
 ///|
 fn mjcf_contact_pairs(robot : Robot) -> Array[(String, String)] {
   let pairs : Array[(String, String)] = []
-  let keys : Array[String] = []
+  let keys : Map[String, Unit] = Map([])
   for joint in robot.joints {
     mjcf_add_pair(pairs, keys, joint.parent, joint.child)
   }
@@ -629,6 +637,7 @@ fn mjcf_write_body(
   assets : MjcfAssets,
   imu_sites : Array[String],
   options : MjcfOptions,
+  frozen : Map[String, Unit],
   root_z : Double,
   loop_sites : Map[String, Array[(String, Vec3)]],
   qpos_names : Array[String],
@@ -652,7 +661,7 @@ fn mjcf_write_body(
       pad(sb, level + 1)
       sb.write_string("<freejoint/>\n")
     }
-    Some(joint) => mjcf_write_joint(sb, joint, options, qpos_names, level + 1)
+    Some(joint) => mjcf_write_joint(sb, joint, frozen, qpos_names, level + 1)
   }
   match link.inertial {
     Some(inertial) => mjcf_write_inertial(sb, inertial, level + 1)
@@ -763,6 +772,7 @@ fn mjcf_write_body(
               assets,
               imu_sites,
               options,
+              frozen,
               root_z,
               loop_sites,
               qpos_names,
@@ -854,6 +864,7 @@ fn mjcf_write_actuators(
   sb : StringBuilder,
   robot : Robot,
   options : MjcfOptions,
+  frozen : Map[String, Unit],
 ) -> Unit {
   let explicit = options.actuators
   let legacy : Array[Joint] = []
@@ -863,7 +874,7 @@ fn mjcf_write_actuators(
         Revolute | Continuous | Prismatic => true
         _ => false
       }
-      if actuated && !mjcf_is_frozen(options, joint) {
+      if actuated && !mjcf_is_frozen(frozen, joint) {
         match joint.limit {
           Some(limit) => if limit.effort > 0.0 { legacy.push(joint) }
           None => ()
@@ -942,6 +953,7 @@ pub fn Robot::to_mjcf_with_options(
     )
   }
 
+  let frozen = mjcf_frozen_set(options)
   let assets = mjcf_collect_assets(self)
   let mesh_names = mjcf_sorted_keys(assets.meshes)
   let material_names = mjcf_sorted_keys(assets.materials)
@@ -983,10 +995,13 @@ pub fn Robot::to_mjcf_with_options(
       None => children.set(joint.parent, [joint])
     }
   }
-  let child_links : Array[String] = self.joints.map(fn(joint) { joint.child })
+  let child_names : Map[String, Unit] = Map([])
+  for joint in self.joints {
+    child_names.set(joint.child, ())
+  }
   let mut root_name = ""
   for link in self.links {
-    if !child_links.contains(link.name) {
+    if child_names.get(link.name) is None {
       root_name = link.name
       break
     }
@@ -1023,6 +1038,7 @@ pub fn Robot::to_mjcf_with_options(
         assets,
         imu_sites,
         options,
+        frozen,
         root_z,
         loop_sites,
         qpos_names,
@@ -1072,7 +1088,7 @@ pub fn Robot::to_mjcf_with_options(
     sb.write_string("</equality>\n")
   }
 
-  mjcf_write_actuators(sb, self, options)
+  mjcf_write_actuators(sb, self, options, frozen)
 
   if imu_sites.length() > 0 {
     pad(sb, 1)

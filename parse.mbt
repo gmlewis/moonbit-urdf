@@ -211,13 +211,66 @@ fn xp_skip_misc(p : XmlParser) -> Unit raise UrdfParseError {
 }
 
 ///|
+fn match_units_at(s : String, i : Int32, lit : String) -> Bool {
+  let n = s.length()
+  let m = lit.length()
+  if i + m > n {
+    return false
+  }
+  for j in 0..<m {
+    if String::code_unit_at(s, i + j) != String::code_unit_at(lit, j) {
+      return false
+    }
+  }
+  true
+}
+
+///|
+/// Decodes &lt;, &gt;, &quot;, &apos; and &amp; in a single pass. Text without
+/// '&' is returned as-is. Unknown or malformed entities are copied verbatim,
+/// which keeps round-trips lossless for inputs the parser did not produce.
 fn xml_unescape(s : String) -> String {
-  s
-  .replace_all(old="&lt;", new="<")
-  .replace_all(old="&gt;", new=">")
-  .replace_all(old="&quot;", new="\"")
-  .replace_all(old="&apos;", new="'")
-  .replace_all(old="&amp;", new="&")
+  if !s.contains("&") {
+    return s
+  }
+  let sb = StringBuilder()
+  let n = s.length()
+  let mut seg = 0
+  let mut i = 0
+  while i < n {
+    if String::code_unit_at(s, i).to_int() == Char::to_int('&') {
+      let decoded : (String, Int32)? = if match_units_at(s, i, "&lt;") {
+        Some(("<", 4))
+      } else if match_units_at(s, i, "&gt;") {
+        Some((">", 4))
+      } else if match_units_at(s, i, "&quot;") {
+        Some(("\"", 6))
+      } else if match_units_at(s, i, "&apos;") {
+        Some(("'", 6))
+      } else if match_units_at(s, i, "&amp;") {
+        Some(("&", 5))
+      } else {
+        None
+      }
+      match decoded {
+        Some((text, len)) => {
+          if i > seg {
+            sb.write_string(String::unsafe_substring(s, start=seg, end=i))
+          }
+          sb.write_string(text)
+          i = i + len
+          seg = i
+        }
+        None => i = i + 1
+      }
+    } else {
+      i = i + 1
+    }
+  }
+  if seg < n {
+    sb.write_string(String::unsafe_substring(s, start=seg, end=n))
+  }
+  sb.to_string()
 }
 
 ///|

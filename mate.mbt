@@ -182,14 +182,12 @@ pub fn Robot::forward_kinematics(
   joint_positions~ : Map[String, Double] = Map([]),
 ) -> Map[String, Transform] {
   let poses : Map[String, Transform] = Map([])
+  let child_names : Map[String, Unit] = Map([])
+  for joint in self.joints {
+    child_names.set(joint.child, ())
+  }
   for link in self.links {
-    let mut is_child = false
-    for joint in self.joints {
-      if joint.child == link.name {
-        is_child = true
-      }
-    }
-    if !is_child {
+    if !child_names.contains(link.name) {
       poses.set(link.name, Transform::identity())
     }
   }
@@ -200,19 +198,31 @@ pub fn Robot::forward_kinematics(
     }
   }
   let n = self.joints.length()
-  // Resolve mimic chains (possibly chained) in repeated passes.
+  // Resolve mimic chains (possibly chained) in repeated passes, stopping as
+  // soon as a pass changes nothing (typically 1-2 passes even for mimic
+  // chains, versus the old always-`n` passes).
   for _ in 0..<n {
+    let mut progress = false
     for joint in self.joints {
       if joint.mimic is Some(mimic) {
         if q_map.get(mimic.joint) is Some(q_ref) {
-          q_map.set(joint.name, mimic.multiplier * q_ref + mimic.offset)
+          let value = mimic.multiplier * q_ref + mimic.offset
+          if q_map.get(joint.name) != Some(value) {
+            q_map.set(joint.name, value)
+            progress = true
+          }
         }
       }
     }
+    if !progress {
+      break
+    }
   }
   // Propagate parent -> child until no more links can be resolved, so the
-  // order of joints in the robot does not matter.
+  // order of joints in the robot does not matter. Stops after a pass that
+  // places no new link, instead of always running `n` passes.
   for _ in 0..<n {
+    let mut progress = false
     for joint in self.joints {
       if poses.get(joint.parent) is Some(t_parent) &&
         !poses.contains(joint.child) {
@@ -226,7 +236,11 @@ pub fn Robot::forward_kinematics(
           _ => Transform::identity()
         }
         poses.set(joint.child, t_parent.compose(t_origin).compose(motion))
+        progress = true
       }
+    }
+    if !progress {
+      break
     }
   }
   poses

@@ -31,13 +31,49 @@ pub fn fmt_rgba(c : Rgba) -> String {
 
 ///|
 /// Escapes text or an attribute value for XML output.
+///
+/// Values with nothing to escape are returned as-is after a single scan;
+/// otherwise the output is built in one pass, copying literal segments
+/// verbatim.
 pub fn xml_escape(s : String) -> String {
-  s
-  .replace_all(old="&", new="&amp;")
-  .replace_all(old="<", new="&lt;")
-  .replace_all(old=">", new="&gt;")
-  .replace_all(old="\"", new="&quot;")
-  .replace_all(old="'", new="&apos;")
+  let n = s.length()
+  let mut special = false
+  for i in 0..<n {
+    match String::code_unit_at(s, i).to_int() {
+      38 | 60 | 62 | 34 | 39 => {
+        // &, <, >, ", '
+        special = true
+        break
+      }
+      _ => ()
+    }
+  }
+  if !special {
+    return s
+  }
+  let sb = StringBuilder()
+  let mut seg = 0
+  for i in 0..<n {
+    let replacement = match String::code_unit_at(s, i).to_int() {
+      38 => "&amp;"
+      60 => "&lt;"
+      62 => "&gt;"
+      34 => "&quot;"
+      39 => "&apos;"
+      _ => ""
+    }
+    if replacement != "" {
+      if i > seg {
+        sb.write_string(String::unsafe_substring(s, start=seg, end=i))
+      }
+      sb.write_string(replacement)
+      seg = i + 1
+    }
+  }
+  if seg < n {
+    sb.write_string(String::unsafe_substring(s, start=seg, end=n))
+  }
+  sb.to_string()
 }
 
 ///|
