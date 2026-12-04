@@ -185,18 +185,40 @@ pub fn Link::rebase_to_mate(self : Link, mate : MateConnector) -> Link {
 }
 
 ///|
-/// Computes world poses for every link reachable from the robot's root
-/// link(s). Mimic joints are resolved before propagation.
-pub fn Robot::forward_kinematics(
-  self : Robot,
-  joint_positions~ : Map[String, Double] = Map([]),
-) -> Map[String, Transform] {
+// Motion transform for one joint at its resolved position.
+fn child_pose(
+  t_parent : Transform,
+  joint : Joint,
+  q_map : Map[String, Double],
+) -> Transform {
+  let t_origin = Transform::from_origin(joint.origin)
+  let q = q_map.get(joint.name).unwrap_or(0.0)
+  let u = v3_norm(joint.axis)
+  let motion = match joint.joint_type {
+    Revolute | Continuous =>
+      { rot: rotation_matrix_axis_angle(u, q), trans: (0.0, 0.0, 0.0), }
+    Prismatic => { rot: Matrix3x3::identity(), trans: v3_scale(u, q), }
+    _ => Transform::identity()
+  }
+  t_parent.compose(t_origin).compose(motion)
+}
+
+///|
+// Scan fallback with an optional pass cap. Returns the pose map plus whether
+// it settled within `max_passes`; a false flag means the caller should fall
+// back to the indexed path (pathological joint ordering or very deep mimic
+// chains).
+fn scan_impl(
+  robot : Robot,
+  joint_positions : Map[String, Double],
+  max_passes : Int32,
+) -> (Map[String, Transform], Bool) {
   let poses : Map[String, Transform] = Map([])
   let child_names : Map[String, Unit] = Map([])
-  for joint in self.joints {
+  for joint in robot.joints {
     child_names.set(joint.child, ())
   }
-  for link in self.links {
+  for link in robot.links {
     if !child_names.contains(link.name) {
       poses.set(link.name, Transform::identity())
     }
@@ -204,20 +226,20 @@ pub fn Robot::forward_kinematics(
 
   // Seed non-mimic joint positions.
   let q_map : Map[String, Double] = Map([])
-  for joint in self.joints {
+  for joint in robot.joints {
     if joint.mimic is None {
       q_map.set(joint.name, joint_positions.get(joint.name).unwrap_or(0.0))
     }
   }
-  let n = self.joints.length()
 
   //
   // Resolve mimic chains (possibly chained) in repeated passes, stopping as
   // soon as a pass changes nothing (typically 1-2 passes even for mimic
   // chains, versus the old always-`n` passes).
-  for _ in 0..<n {
+  let mut mimic_settled = false
+  for _ in 0..<max_passes {
     let mut progress = false
-    for joint in self.joints {
+    for joint in robot.joints {
       if joint.mimic is Some(mimic) {
         if q_map.get(mimic.joint) is Some(q_ref) {
           let value = mimic.multiplier * q_ref + mimic.offset
@@ -229,6 +251,7 @@ pub fn Robot::forward_kinematics(
       }
     }
     if !progress {
+      mimic_settled = true
       break
     }
   }
@@ -237,26 +260,167 @@ pub fn Robot::forward_kinematics(
   // Propagate parent -> child until no more links can be resolved, so the
   // order of joints in the robot does not matter. Stops after a pass that
   // places no new link, instead of always running `n` passes.
-  for _ in 0..<n {
+  let mut propagated = false
+  for _ in 0..<max_passes {
     let mut progress = false
-    for joint in self.joints {
+    for joint in robot.joints {
       if poses.get(joint.parent) is Some(t_parent) &&
         !poses.contains(joint.child) {
-        let t_origin = Transform::from_origin(joint.origin)
-        let q = q_map.get(joint.name).unwrap_or(0.0)
-        let u = v3_norm(joint.axis)
-        let motion = match joint.joint_type {
-          Revolute | Continuous =>
-            { rot: rotation_matrix_axis_angle(u, q), trans: (0.0, 0.0, 0.0), }
-          Prismatic => { rot: Matrix3x3::identity(), trans: v3_scale(u, q), }
-          _ => Transform::identity()
-        }
-        poses.set(joint.child, t_parent.compose(t_origin).compose(motion))
+        poses.set(joint.child, child_pose(t_parent, joint, q_map))
         progress = true
       }
     }
     if !progress {
+      propagated = true
       break
+    }
+  }
+
+  //
+  (poses, mimic_settled && propagated)
+}
+
+///|
+// Compatibility fallback for ambiguous names or multiple parent joints.
+fn forward_kinematics_scan(
+  robot : Robot,
+  joint_positions : Map[String, Double],
+) -> Map[String, Transform] {
+  scan_impl(robot, joint_positions, robot.joints.length()).0
+}
+
+///|
+/// Computes world poses for every link reachable from the robot's root
+/// link(s). Mimic joints are resolved before propagation.
+pub fn Robot::forward_kinematics(
+  self : Robot,
+  joint_positions~ : Map[String, Double] = Map([]),
+) -> Map[String, Transform] {
+  let n = self.joints.length()
+
+  // For short chains, scan is fastest and always finishes within `n` passes.
+  if n <= 16 {
+    return forward_kinematics_scan(self, joint_positions)
+  }
+
+  // Dependency-ordered input (the common case) settles within a few passes,
+  // so give the scan a small pass budget. If it cannot settle — scrambled or
+  // reversed joint order, or very deep mimic chains — fall back to the
+  // indexed algorithm below.
+  let (poses, settled) = scan_impl(self, joint_positions, 32)
+  if settled {
+    return poses
+  }
+
+  // Build the index once; it also detects duplicate joint names and
+  // competing parent joints, in which case the scan's semantics are
+  // preserved by deferring to it.
+  let children : Map[String, Array[Int32]] = Map([])
+  let mimic_users : Map[String, Array[Int32]] = Map([])
+  let q_map : Map[String, Double] = Map([])
+  let q_queue : Array[String] = []
+  let seen : Map[String, Unit] = Map([])
+  let child_names : Map[String, Unit] = Map([])
+  for i in 0..<n {
+    let joint = self.joints[i]
+    if seen.contains(joint.name) || child_names.contains(joint.child) {
+      return forward_kinematics_scan(self, joint_positions)
+    }
+    seen.set(joint.name, ())
+    child_names.set(joint.child, ())
+    match children.get(joint.parent) {
+      Some(indices) => indices.push(i)
+      None => children.set(joint.parent, [i])
+    }
+    match joint.mimic {
+      Some(mimic) =>
+        match mimic_users.get(mimic.joint) {
+          Some(indices) => indices.push(i)
+          None => mimic_users.set(mimic.joint, [i])
+        }
+      None => {
+        q_map.set(joint.name, joint_positions.get(joint.name).unwrap_or(0.0))
+        q_queue.push(joint.name)
+      }
+    }
+  }
+
+  // Every reachable mimic has a unique driver and gets exactly one
+  // evaluation. Missing drivers and cycles leave q unset. A reachable link
+  // still gets its pose with zero joint motion, as in the scan.
+  let mut q_head = 0
+  while q_head < q_queue.length() {
+    let name = q_queue[q_head]
+    q_head = q_head + 1
+    match mimic_users.get(name) {
+      Some(indices) =>
+        for i in indices {
+          let joint = self.joints[i]
+          if joint.mimic is Some(mimic) {
+            let q_ref = q_map.get(name).unwrap_or(0.0)
+            q_map.set(joint.name, mimic.multiplier * q_ref + mimic.offset)
+            q_queue.push(joint.name)
+          }
+        }
+      None => ()
+    }
+  }
+
+  //
+  let poses : Map[String, Transform] = Map([])
+
+  // (link name, old scan pass, index of the joint that first produced it).
+  let frontier : Array[(String, Int32, Int32)] = []
+  for link in self.links {
+    if !child_names.contains(link.name) {
+      if !poses.contains(link.name) {
+        frontier.push((link.name, 0, -1))
+      }
+      poses.set(link.name, Transform::identity())
+    }
+  }
+
+  // A root is ready before joint 0. After joint k places a parent, the scan
+  // can still visit indices greater than k on this pass. Earlier ones wait
+  // for the next pass.
+  let passes : Array[Int32] = Array::make(n, -1)
+  let mut head = 0
+  while head < frontier.length() {
+    let (name, parent_pass, parent_joint_index) = frontier[head]
+    head = head + 1
+    match children.get(name) {
+      Some(indices) =>
+        for i in indices {
+          if passes[i] < 0 {
+            let child_pass = if i > parent_joint_index {
+              parent_pass
+            } else {
+              parent_pass + 1
+            }
+            passes[i] = child_pass
+            frontier.push((self.joints[i].child, child_pass, i))
+          }
+        }
+      None => ()
+    }
+  }
+
+  // Stable buckets preserve the map insertion order of the old scans as
+  // well as the numerical operation order along each kinematic path.
+  let buckets : Array[Array[Int32]] = []
+  for i in 0..<n {
+    if passes[i] >= 0 {
+      while buckets.length() <= passes[i] {
+        buckets.push([])
+      }
+      buckets[passes[i]].push(i)
+    }
+  }
+  for bucket in buckets {
+    for i in bucket {
+      let joint = self.joints[i]
+      let t_parent = poses.get(joint.parent).unwrap()
+      poses.set(joint.child, child_pose(t_parent, joint, q_map))
     }
   }
 
