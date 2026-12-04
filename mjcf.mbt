@@ -662,7 +662,6 @@ fn mjcf_write_geom(
 ///|
 fn mjcf_write_body(
   sb : StringBuilder,
-  robot : Robot,
   link : Link,
   incoming_joint : Joint?,
   level : Int32,
@@ -803,7 +802,6 @@ fn mjcf_write_body(
           Some(child_link) =>
             mjcf_write_body(
               sb,
-              robot,
               child_link,
               Some(joint),
               level + 1,
@@ -1080,7 +1078,6 @@ pub fn Robot::to_mjcf_with_options(
     Some(root_link) =>
       mjcf_write_body(
         sb,
-        self,
         root_link,
         None,
         2,
