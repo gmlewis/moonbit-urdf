@@ -12,6 +12,8 @@ pub fn fmt_num(n : Double) -> String {
   if (n - rounded).abs() < 1.0e-9 && n.abs() < 1.0e9 {
     return rounded.to_int().to_string()
   }
+
+  //
   n.to_string()
 }
 
@@ -51,6 +53,8 @@ pub fn xml_escape(s : String) -> String {
   if !special {
     return s
   }
+
+  // Build the escaped output in one pass.
   let sb = StringBuilder()
   let mut seg = 0
   for i in 0..<n {
@@ -73,6 +77,8 @@ pub fn xml_escape(s : String) -> String {
   if seg < n {
     sb.write_string(String::unsafe_substring(s, start=seg, end=n))
   }
+
+  //
   sb.to_string()
 }
 
@@ -135,6 +141,8 @@ fn write_geometry(
     }
   }
   pad(sb, level)
+
+  //
   sb.write_string("</geometry>\n")
 }
 
@@ -146,6 +154,8 @@ fn write_material(
 ) -> Unit {
   pad(sb, level)
   sb.write_string("<material name=\"" + xml_escape(material.name) + "\"")
+
+  //
   match (material.color, material.texture) {
     (None, None) => sb.write_string("/>\n")
     _ => {
@@ -179,6 +189,8 @@ fn write_extra(sb : StringBuilder, level : Int32, node : RawXmlNode) -> Unit {
   for attr in node.attrs {
     sb.write_string(" " + attr.0 + "=\"" + xml_escape(attr.1) + "\"")
   }
+
+  //
   if node.children.is_empty() {
     if node.text == "" {
       sb.write_string("/>\n")
@@ -228,6 +240,8 @@ fn write_inertial(
     "\"/>\n",
   )
   pad(sb, level)
+
+  //
   sb.write_string("</inertial>\n")
 }
 
@@ -247,6 +261,8 @@ fn write_visual(sb : StringBuilder, level : Int32, visual : Visual) -> Unit {
     None => ()
   }
   pad(sb, level)
+
+  //
   sb.write_string("</visual>\n")
 }
 
@@ -266,6 +282,8 @@ fn write_collision(
   write_origin_line(sb, level + 1, collision.origin, false)
   write_geometry(sb, level + 1, collision.geometry)
   pad(sb, level)
+
+  //
   sb.write_string("</collision>\n")
 }
 
@@ -295,6 +313,8 @@ fn write_link(sb : StringBuilder, level : Int32, link : Link) -> Unit {
     write_extra(sb, level + 1, node)
   }
   pad(sb, level)
+
+  //
   sb.write_string("</link>\n")
 }
 
@@ -407,6 +427,8 @@ fn write_joint(sb : StringBuilder, level : Int32, joint : Joint) -> Unit {
     write_extra(sb, level + 1, node)
   }
   pad(sb, level)
+
+  //
   sb.write_string("</joint>\n")
 }
 
@@ -458,6 +480,8 @@ fn write_transmission(
     sb.write_string("</actuator>\n")
   }
   pad(sb, level)
+
+  //
   sb.write_string("</transmission>\n")
 }
 
@@ -488,6 +512,8 @@ pub fn Robot::to_urdf_xml(self : Robot) -> String {
   for transmission in self.transmissions {
     write_transmission(sb, 1, transmission)
   }
+
+  //
   // Closed-chain constraints are not part of URDF's tree model. Keep them in a
   // comment so every anchor survives round-trips without breaking readers.
   for constraint in self.loop_constraints {
@@ -509,6 +535,8 @@ pub fn Robot::to_urdf_xml(self : Robot) -> String {
     write_extra(sb, 1, node)
   }
   sb.write_string("</robot>\n")
+
+  //
   sb.to_string()
 }
 

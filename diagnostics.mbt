@@ -148,6 +148,8 @@ fn inertia_problem(inertia : Inertia) -> String? {
   if inertia.iyy + inertia.izz < inertia.ixx - 1.0e-12 {
     return Some("principal triangle inequality violated")
   }
+
+  //
   None
 }
 
@@ -158,6 +160,8 @@ fn child_link_names(robot : Robot) -> Map[String, Unit] {
   for joint in robot.joints {
     children.set(joint.child, ())
   }
+
+  //
   children
 }
 
@@ -175,6 +179,8 @@ pub fn Robot::root_link(self : Robot) -> String? {
       }
     }
   }
+
+  //
   if count == 1 {
     root
   } else {
@@ -201,6 +207,8 @@ pub fn Robot::diagnostics(self : Robot) -> Array[Diagnostic] {
   if n_links == 0 {
     out.push(EmptyRobot(self.name))
   }
+
+  //
   // Name lookups used throughout the checks; built once up front.
   let link_names : Map[String, Unit] = Map([])
   for link in self.links {
@@ -210,6 +218,8 @@ pub fn Robot::diagnostics(self : Robot) -> Array[Diagnostic] {
   for joint in self.joints {
     joint_by_name.set(joint.name, joint)
   }
+
+  //
   // Duplicate link names.
   let link_counts : Map[String, Int32] = Map([])
   for link in self.links {
@@ -223,6 +233,8 @@ pub fn Robot::diagnostics(self : Robot) -> Array[Diagnostic] {
       out.push(DuplicateLinkName(link.name))
     }
   }
+
+  //
   // Duplicate joint names.
   let joint_counts : Map[String, Int32] = Map([])
   for joint in self.joints {
@@ -236,6 +248,8 @@ pub fn Robot::diagnostics(self : Robot) -> Array[Diagnostic] {
       out.push(DuplicateJointName(joint.name))
     }
   }
+
+  //
   // Parent/child references, self loops, and joint-level checks.
   let child_counts : Map[String, Int32] = Map([])
   for joint in self.joints {
@@ -296,6 +310,8 @@ pub fn Robot::diagnostics(self : Robot) -> Array[Diagnostic] {
           None => ()
         }
     }
+
+    //
     // Mimic target and mimic cycles.
     match joint.mimic {
       Some(mimic) =>
@@ -331,12 +347,16 @@ pub fn Robot::diagnostics(self : Robot) -> Array[Diagnostic] {
       None => ()
     }
   }
+
+  //
   // Links with multiple parents.
   for link in self.links {
     if child_counts.get(link.name).unwrap_or(0) > 1 {
       out.push(MultipleParentJoints(link.name))
     }
   }
+
+  //
   // Cycle detection: walking parent pointers must terminate. `clean` memoizes
   // links whose parent chain is already known to be cycle-free, so a walk can
   // stop as soon as it reaches one instead of re-walking to the root.
@@ -386,6 +406,8 @@ pub fn Robot::diagnostics(self : Robot) -> Array[Diagnostic] {
       out.push(KinematicCycle(link.name))
     }
   }
+
+  //
   // Root count: a tree has exactly one root.
   let roots : Array[String] = []
   for link in self.links {
@@ -398,6 +420,8 @@ pub fn Robot::diagnostics(self : Robot) -> Array[Diagnostic] {
       out.push(DisconnectedGraph(roots[i]))
     }
   }
+
+  //
   // Geometry, mass, and inertia checks.
   for link in self.links {
     for visual in link.visuals {
@@ -425,6 +449,8 @@ pub fn Robot::diagnostics(self : Robot) -> Array[Diagnostic] {
       None => ()
     }
   }
+
+  //
   out
 }
 
@@ -444,5 +470,7 @@ pub fn Robot::to_urdf_file_checked(self : Robot) -> String {
       abort(diagnostic.message())
     }
   }
+
+  //
   self.to_urdf_xml()
 }

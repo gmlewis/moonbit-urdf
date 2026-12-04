@@ -54,6 +54,8 @@ fn sample_robot() -> @urdf.Robot {
   .add_transmission(
     @urdf.Transmission::simple("t", "j1", "motor", reduction=9.0),
   )
+
+  //
   .add_extra(extra)
 }
 

@@ -132,6 +132,8 @@ pub fn Origin::from_mm_deg(
   rz_deg~ : Double = 0.0,
 ) -> Origin {
   let d = @math.PI / 180.0
+
+  //
   {
     xyz: (x * 0.001, y * 0.001, z * 0.001),
     rpy: (rx_deg * d, ry_deg * d, rz_deg * d),
@@ -148,6 +150,8 @@ pub fn Origin::is_identity(self : Origin) -> Bool {
   z.abs() < 1.0e-12 &&
   r.abs() < 1.0e-12 &&
   p.abs() < 1.0e-12 &&
+
+  //
   w.abs() < 1.0e-12
 }
 

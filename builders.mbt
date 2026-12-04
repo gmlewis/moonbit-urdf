@@ -93,6 +93,8 @@ pub fn Link::with_inertial(self : Link, inertial : Inertial) -> Link {
 pub fn Link::add_visual(self : Link, visual : Visual) -> Link {
   let visuals = self.visuals.copy()
   visuals.push(visual)
+
+  //
   { ..self, visuals, }
 }
 
@@ -101,6 +103,8 @@ pub fn Link::add_visual(self : Link, visual : Visual) -> Link {
 pub fn Link::add_collision(self : Link, collision : Collision) -> Link {
   let collisions = self.collisions.copy()
   collisions.push(collision)
+
+  //
   { ..self, collisions, }
 }
 
@@ -109,6 +113,8 @@ pub fn Link::add_collision(self : Link, collision : Collision) -> Link {
 pub fn Link::add_extra(self : Link, node : RawXmlNode) -> Link {
   let extra = self.extra.copy()
   extra.push(node)
+
+  //
   { ..self, extra, }
 }
 
@@ -173,6 +179,8 @@ pub fn Joint::continuous(
   limit~ : JointLimit? = None,
 ) -> Joint {
   let joint = Joint::new(name, Continuous, parent~, child~, origin~, axis~)
+
+  //
   match limit {
     Some(lim) => joint.with_limit(lim)
     None => joint
@@ -268,6 +276,8 @@ pub fn Joint::with_mimic(self : Joint, mimic : JointMimic) -> Joint {
 pub fn Joint::add_extra(self : Joint, node : RawXmlNode) -> Joint {
   let extra = self.extra.copy()
   extra.push(node)
+
+  //
   { ..self, extra, }
 }
 
@@ -323,6 +333,8 @@ pub fn Robot::add_loop_constraint(
 ) -> Robot {
   let loop_constraints = self.loop_constraints.copy()
   loop_constraints.push(constraint)
+
+  //
   { ..self, loop_constraints, }
 }
 
@@ -343,6 +355,8 @@ pub fn Robot::with_documentation(self : Robot, documentation : String) -> Robot 
 pub fn Robot::add_material(self : Robot, material : Material) -> Robot {
   let materials = self.materials.copy()
   materials.push(material)
+
+  //
   { ..self, materials, }
 }
 
@@ -351,6 +365,8 @@ pub fn Robot::add_material(self : Robot, material : Material) -> Robot {
 pub fn Robot::add_link(self : Robot, link : Link) -> Robot {
   let links = self.links.copy()
   links.push(link)
+
+  //
   { ..self, links, }
 }
 
@@ -361,6 +377,8 @@ pub fn Robot::add_links(self : Robot, links : Array[Link]) -> Robot {
   for link in links {
     out.push(link)
   }
+
+  //
   { ..self, links: out, }
 }
 
@@ -369,6 +387,8 @@ pub fn Robot::add_links(self : Robot, links : Array[Link]) -> Robot {
 pub fn Robot::add_joint(self : Robot, joint : Joint) -> Robot {
   let joints = self.joints.copy()
   joints.push(joint)
+
+  //
   { ..self, joints, }
 }
 
@@ -379,6 +399,8 @@ pub fn Robot::add_joints(self : Robot, joints : Array[Joint]) -> Robot {
   for joint in joints {
     out.push(joint)
   }
+
+  //
   { ..self, joints: out, }
 }
 
@@ -390,6 +412,8 @@ pub fn Robot::add_transmission(
 ) -> Robot {
   let transmissions = self.transmissions.copy()
   transmissions.push(transmission)
+
+  //
   { ..self, transmissions, }
 }
 
@@ -398,6 +422,8 @@ pub fn Robot::add_transmission(
 pub fn Robot::add_extra(self : Robot, node : RawXmlNode) -> Robot {
   let extra = self.extra.copy()
   extra.push(node)
+
+  //
   { ..self, extra, }
 }
 
@@ -409,6 +435,8 @@ pub fn Robot::get_link(self : Robot, name : String) -> Link? {
       return Some(link)
     }
   }
+
+  //
   None
 }
 
@@ -420,6 +448,8 @@ pub fn Robot::get_joint(self : Robot, name : String) -> Joint? {
       return Some(joint)
     }
   }
+
+  //
   None
 }
 
@@ -435,6 +465,8 @@ pub fn Link::with_body(
 ) -> Link {
   self
   .add_visual(Visual::new(geometry, name~, origin~, material~))
+
+  //
   .add_collision(Collision::new(geometry, name~, origin~))
 }
 
@@ -453,6 +485,8 @@ pub fn Link::with_colored_body(
     name~,
     origin~,
     material=Some(Material::color_only(color_name, color)),
+
+    //
   )
 }
 
@@ -479,6 +513,8 @@ pub fn Joint::with_gear_reduction(
   offset~ : Double = 0.0,
 ) -> Joint {
   let mult = if reduction == 0.0 { 1.0 } else { 1.0 / reduction }
+
+  //
   self.with_mimic({ joint: driver_joint, multiplier: mult, offset, })
 }
 
@@ -518,6 +554,8 @@ pub fn Robot::attach_child(
     Some(m) => joint = joint.with_mimic(m)
     None => ()
   }
+
+  //
   self.add_link(child).add_joint(joint)
 }
 
@@ -559,6 +597,8 @@ pub fn Robot::attach_revolute(
     dynamics?,
     mimic?,
   )
+
+  //
   match reduction {
     Some(red) =>
       out.add_transmission(
@@ -599,6 +639,8 @@ pub fn Robot::attach_continuous(
     dynamics?,
     mimic?,
   )
+
+  //
   match reduction {
     Some(red) =>
       out.add_transmission(
@@ -639,6 +681,8 @@ pub fn Robot::attach_prismatic(
     dynamics?,
     mimic?,
   )
+
+  //
   match reduction {
     Some(red) =>
       out.add_transmission(

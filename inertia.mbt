@@ -75,6 +75,8 @@ pub fn Inertia::shift_by_offset(
   d : Vec3,
 ) -> Inertia {
   let (dx, dy, dz) = d
+
+  //
   {
     ixx: self.ixx + mass * (dy * dy + dz * dz),
     ixy: self.ixy - mass * dx * dy,
@@ -100,6 +102,8 @@ pub fn Inertial::from_box(
   let ixx = mass * (sy * sy + sz * sz) / 12.0
   let iyy = mass * (sx * sx + sz * sz) / 12.0
   let izz = mass * (sx * sx + sy * sy) / 12.0
+
+  //
   { origin, mass, inertia: Inertia::diagonal(ixx, iyy, izz), }
 }
 
@@ -114,6 +118,8 @@ pub fn Inertial::from_box_density(
   origin~ : Origin = Origin::identity(),
 ) -> Inertial {
   let volume = sx * sy * sz
+
+  //
   Inertial::from_box(sx, sy, sz, mass=volume * density.to_kg_per_m3(), origin~)
 }
 
@@ -130,6 +136,8 @@ pub fn Inertial::from_cylinder(
 ) -> Inertial {
   let ixx = mass * (3.0 * radius * radius + length * length) / 12.0
   let izz = mass * radius * radius / 2.0
+
+  //
   { origin, mass, inertia: Inertia::diagonal(ixx, ixx, izz), }
 }
 
@@ -148,6 +156,8 @@ pub fn Inertial::from_cylinder_density(
     length,
     mass=volume * density.to_kg_per_m3(),
     origin~,
+
+    //
   )
 }
 
@@ -166,6 +176,8 @@ pub fn Inertial::from_tube(
   let r2 = outer_radius * outer_radius + inner_radius * inner_radius
   let ixx = mass * (3.0 * r2 + length * length) / 12.0
   let izz = mass * r2 / 2.0
+
+  //
   { origin, mass, inertia: Inertia::diagonal(ixx, ixx, izz), }
 }
 
@@ -182,6 +194,8 @@ pub fn Inertial::from_tube_density(
   let area = @math.PI *
     (outer_radius * outer_radius - inner_radius * inner_radius)
   let mass = area * length * density.to_kg_per_m3()
+
+  //
   Inertial::from_tube(inner_radius, outer_radius, length, mass~, origin~)
 }
 
@@ -195,6 +209,8 @@ pub fn Inertial::from_sphere(
   origin~ : Origin = Origin::identity(),
 ) -> Inertial {
   let i = 2.0 * mass * radius * radius / 5.0
+
+  //
   { origin, mass, inertia: Inertia::diagonal(i, i, i), }
 }
 
@@ -207,6 +223,8 @@ pub fn Inertial::from_sphere_density(
   origin~ : Origin = Origin::identity(),
 ) -> Inertial {
   let volume = 4.0 * @math.PI * radius * radius * radius / 3.0
+
+  //
   Inertial::from_sphere(radius, mass=volume * density.to_kg_per_m3(), origin~)
 }
 
@@ -254,7 +272,10 @@ fn tri_cov(
     aj * ck +
     cj * ak +
     bj * ck +
-    cj * bk
+    cj *
+    bk
+
+    //
   )
 }
 
@@ -295,9 +316,13 @@ pub fn Inertial::from_triangles(
     cyz = cyz + tri_cov(vi, a.1, a.2, b.1, b.2, c.1, c.2)
     czz = czz + tri_cov(vi, a.2, a.2, b.2, b.2, c.2, c.2)
   }
+
+  // Reject degenerate (near-zero-volume) meshes.
   if volume.abs() < 1.0e-18 {
     return Inertial::new(0.0, Inertia::zero())
   }
+
+  // Normalize the winding sign.
   let (vol, sgn) = if volume < 0.0 { (-volume, -1.0) } else { (volume, 1.0) }
   m1x = m1x * sgn
   m1y = m1y * sgn
@@ -308,6 +333,8 @@ pub fn Inertial::from_triangles(
   cyy = cyy * sgn
   cyz = cyz * sgn
   czz = czz * sgn
+
+  // Compute the center of mass.
   let cx = m1x / vol
   let cy = m1y / vol
   let cz = m1z / vol
@@ -328,6 +355,8 @@ pub fn Inertial::from_triangles(
     ixz=-rho * dxz,
     iyz=-rho * dyz,
   )
+
+  //
   Inertial::new(rho * vol, inertia, origin=Origin::new(xyz=(cx, cy, cz)))
 }
 
@@ -367,6 +396,8 @@ pub fn Inertial::combine(parts : Array[Inertial]) -> Inertial {
   if total_mass <= 1.0e-15 {
     return Inertial::new(0.0, Inertia::zero())
   }
+
+  // Compute the combined center of mass.
   let mut cx = 0.0
   let mut cy = 0.0
   let mut cz = 0.0
@@ -378,6 +409,8 @@ pub fn Inertial::combine(parts : Array[Inertial]) -> Inertial {
   cx = cx / total_mass
   cy = cy / total_mass
   cz = cz / total_mass
+
+  // Shift each part's tensor to the combined center of mass.
   let mut total = Inertia::zero()
   for part in parts {
     let rot = rotation_matrix_rpy(
@@ -393,5 +426,7 @@ pub fn Inertial::combine(parts : Array[Inertial]) -> Inertial {
     )
     total = total.add(rotated.shift_by_offset(part.mass, d))
   }
+
+  //
   Inertial::new(total_mass, total, origin=Origin::new(xyz=(cx, cy, cz)))
 }

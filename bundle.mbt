@@ -55,6 +55,8 @@ pub fn UrdfBundle::add_mesh_bytes(
 ) -> UrdfBundle {
   let meshes = self.meshes.copy()
   meshes.push({ rel_path, bytes, })
+
+  //
   { ..self, meshes, }
 }
 
@@ -100,6 +102,8 @@ pub fn UrdfBundle::package_xml(
   sb.write_string("    <build_type>ament_cmake</build_type>\n")
   sb.write_string("  </export>\n")
   sb.write_string("</package>\n")
+
+  //
   sb.to_string()
 }
 
@@ -124,6 +128,8 @@ pub async fn UrdfBundle::write_to_dir(
   @fs.mkdir(urdf_dir, recursive=true, allow_exist=true)
   let urdf_path = urdf_dir + "/" + self.robot.name + ".urdf"
   self.robot.write_urdf_file(Some(urdf_path), checked~)
+
+  //
   // MuJoCo MJCF alongside the URDF. The meshes live in <bundle>/meshes, and
   // the MJCF lives in <bundle>/mjcf, hence the "../meshes" meshdir.
   let mjcf_dir = out_dir + "/mjcf"
@@ -134,8 +140,12 @@ pub async fn UrdfBundle::write_to_dir(
     None => self.robot.to_mjcf_string(mesh_dir="../meshes")
   }
   write_text_file(mjcf, Some(mjcf_path))
+
+  // Write package.xml.
   let package_path = out_dir + "/package.xml"
   write_text_file(self.package_xml(), Some(package_path))
+
+  // Write mesh assets.
   for mesh in self.meshes {
     let parent = dir_of(mesh.rel_path)
     if parent != "" {

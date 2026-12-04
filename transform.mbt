@@ -40,6 +40,8 @@ pub fn v3_len(a : Vec3) -> Double {
 /// Returns the unit vector in the direction of `a`; returns the zero vector when `a` has length below `1.0e-15` instead of dividing by zero.
 pub fn v3_norm(a : Vec3) -> Vec3 {
   let len = v3_len(a)
+
+  //
   if len < 1.0e-15 {
     (0.0, 0.0, 0.0)
   } else {
@@ -126,6 +128,8 @@ pub fn Matrix3x3::apply(self : Matrix3x3, v : Vec3) -> Vec3 {
     self.m00 * v.0 + self.m01 * v.1 + self.m02 * v.2,
     self.m10 * v.0 + self.m11 * v.1 + self.m12 * v.2,
     self.m20 * v.0 + self.m21 * v.1 + self.m22 * v.2,
+
+    //
   )
 }
 
@@ -143,6 +147,8 @@ pub fn rotation_matrix_rpy(
   let sp = @math.sin(pitch)
   let cy = @math.cos(yaw)
   let sy = @math.sin(yaw)
+
+  //
   {
     m00: cy * cp,
     m01: cy * sp * sr - sy * cr,
@@ -162,6 +168,8 @@ pub fn matrix_to_rpy(m : Matrix3x3) -> Vec3 {
   let z = -m.m20
   let clamped = if z < -1.0 { -1.0 } else if z > 1.0 { 1.0 } else { z }
   let pitch = @math.asin(clamped)
+
+  //
   if @math.cos(pitch).abs() > 1.0e-6 {
     (@math.atan2(m.m21, m.m22), pitch, @math.atan2(m.m10, m.m00))
   } else {
@@ -181,6 +189,8 @@ pub fn rotation_matrix_axis_angle(axis : Vec3, angle_rad : Double) -> Matrix3x3 
   let c = @math.cos(angle_rad)
   let s = @math.sin(angle_rad)
   let t = 1.0 - c
+
+  //
   {
     m00: t * ux * ux + c,
     m01: t * ux * uy - s * uz,
@@ -239,6 +249,8 @@ pub fn Transform::compose(self : Transform, other : Transform) -> Transform {
 pub fn Transform::inverse(self : Transform) -> Transform {
   let rt = self.rot.transpose()
   let neg_t = (-self.trans.0, -self.trans.1, -self.trans.2)
+
+  //
   { rot: rt, trans: rt.apply(neg_t), }
 }
 

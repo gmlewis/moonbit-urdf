@@ -30,6 +30,8 @@ fn bench_robot(n : Int32) -> @urdf.Robot {
     @urdf.ParseUrdfResult::Err(info) =>
       abort("bench fixture parse failed: " + info.message)
   }
+
+  //
   parsed
 }
 

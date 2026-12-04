@@ -33,6 +33,8 @@ fn align_mate_axis(
       return (-raw.0, -raw.1, -raw.2)
     }
   }
+
+  //
   raw
 }
 
@@ -62,6 +64,8 @@ pub fn snap_mates(
   )
   let axis = align_mate_axis(parent_mate, child_mate, raw_axis)
   let (xyz, rpy) = @step_common.MateConnector::new("snap", placement~).to_m_rad()
+
+  //
   (Origin::new(xyz~, rpy~), axis)
 }
 
@@ -97,6 +101,8 @@ pub fn Joint::from_mates(
     pair~,
     limit~,
     dynamics~,
+
+    //
   )
 }
 
@@ -137,6 +143,8 @@ pub fn Joint::from_pair(
     Some(lim) => joint.with_limit(lim)
     None => joint
   }
+
+  //
   match dynamics {
     Some(d) => joint.with_dynamics(d)
     None => joint
@@ -171,6 +179,8 @@ pub fn Link::rebase_to_mate(self : Link, mate : MateConnector) -> Link {
       Some({ ..inertial, origin: rebase_origin(inv, inertial.origin), })
     None => None
   }
+
+  //
   { ..self, inertial, visuals, collisions, }
 }
 
@@ -191,6 +201,8 @@ pub fn Robot::forward_kinematics(
       poses.set(link.name, Transform::identity())
     }
   }
+
+  // Seed non-mimic joint positions.
   let q_map : Map[String, Double] = Map([])
   for joint in self.joints {
     if joint.mimic is None {
@@ -198,6 +210,8 @@ pub fn Robot::forward_kinematics(
     }
   }
   let n = self.joints.length()
+
+  //
   // Resolve mimic chains (possibly chained) in repeated passes, stopping as
   // soon as a pass changes nothing (typically 1-2 passes even for mimic
   // chains, versus the old always-`n` passes).
@@ -218,6 +232,8 @@ pub fn Robot::forward_kinematics(
       break
     }
   }
+
+  //
   // Propagate parent -> child until no more links can be resolved, so the
   // order of joints in the robot does not matter. Stops after a pass that
   // places no new link, instead of always running `n` passes.
@@ -243,6 +259,8 @@ pub fn Robot::forward_kinematics(
       break
     }
   }
+
+  //
   poses
 }
 
@@ -257,5 +275,7 @@ pub fn Robot::link_world_origins(
   for name, transform in poses {
     out.set(name, transform.to_origin())
   }
+
+  //
   out
 }

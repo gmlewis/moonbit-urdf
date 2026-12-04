@@ -49,6 +49,8 @@ fn mjcf_demo_robot() -> @urdf.Robot {
       body2="arm",
       anchor2=(0.05, 0.0, 0.0),
     ),
+
+    //
   )
 }
 
@@ -98,6 +100,8 @@ test "mjcf export carries the expected model structure" {
   )
   assert_true(
     xml.contains("<gyro name=\"imu_link_imu_gyro\" site=\"imu_link_imu\"/>"),
+
+    //
   )
 }
 

@@ -10,6 +10,8 @@ fn near_inertia(a : @urdf.Inertia, b : @urdf.Inertia) -> Bool {
   near_i(a.ixz, b.ixz) &&
   near_i(a.iyy, b.iyy) &&
   near_i(a.iyz, b.iyz) &&
+
+  //
   near_i(a.izz, b.izz)
 }
 
@@ -44,6 +46,8 @@ fn box_triangles(
     (p000, p110, p010),
     (p001, p011, p111),
     (p001, p111, p101),
+
+    //
   ]
 }
 
@@ -199,6 +203,8 @@ test "geometry density dispatch" {
       density=rho,
     )
     is None,
+
+    //
   )
 }
 
@@ -257,5 +263,7 @@ test "robotics material density presets are positive and ordered" {
   assert_true(
     @urdf.Density::steel().to_kg_per_m3() <
     @urdf.Density::brass().to_kg_per_m3(),
+
+    //
   )
 }

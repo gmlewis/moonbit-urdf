@@ -18,6 +18,8 @@ fn near_matrix(a : @urdf.Matrix3x3, b : @urdf.Matrix3x3) -> Bool {
   near(a.m12, b.m12) &&
   near(a.m20, b.m20) &&
   near(a.m21, b.m21) &&
+
+  //
   near(a.m22, b.m22)
 }
 

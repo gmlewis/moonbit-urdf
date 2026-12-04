@@ -124,6 +124,8 @@ test "joint axis and limit checks" {
         _ => false
       }
     }),
+
+    //
   )
 }
 
@@ -159,6 +161,8 @@ test "invalid mimic joints" {
         _ => false
       }
     }),
+
+    //
   )
 }
 

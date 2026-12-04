@@ -41,6 +41,8 @@ pub fn format_urdf_parse_error(info : UrdfParseErrorInfo) -> String {
     _ => ""
   }
   let header = pos_prefix + info.message
+
+  //
   match info.snippet {
     None => header
     Some(s) => {

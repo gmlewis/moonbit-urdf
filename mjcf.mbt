@@ -140,6 +140,8 @@ fn mjcf_quat(rpy : Vec3) -> String {
   let x = sr * cp * cy - cr * sp * sy
   let y = cr * sp * cy + sr * cp * sy
   let z = cr * cp * sy - sr * sp * cy
+
+  //
   "\{fmt_num(w)} \{fmt_num(x)} \{fmt_num(y)} \{fmt_num(z)}"
 }
 
@@ -159,6 +161,8 @@ fn mjcf_mesh_name(path : String) -> String {
   .replace_all(old="\\", new="_")
   .replace_all(old=".", new="_")
   .replace_all(old="-", new="_")
+
+  //
   .replace_all(old=" ", new="_")
 }
 
@@ -169,6 +173,8 @@ fn mjcf_name(name : String) -> String {
   .replace_all(old="\\", new="_")
   .replace_all(old=".", new="_")
   .replace_all(old="-", new="_")
+
+  //
   .replace_all(old=" ", new="_")
 }
 
@@ -187,6 +193,8 @@ fn mjcf_sorted_keys(map : Map[String, String]) -> Array[String] {
       0
     }
   })
+
+  //
   keys
 }
 
@@ -199,6 +207,8 @@ fn mjcf_collect_assets(robot : Robot) -> MjcfAssets {
       None => ()
     }
   }
+
+  // Collect materials and mesh references per link.
   for link in robot.links {
     // Always collect visual materials so collision geoms inherit each link's
     // CAD colors in MuJoCo.
@@ -243,6 +253,8 @@ fn mjcf_collect_assets(robot : Robot) -> MjcfAssets {
       }
     }
   }
+
+  //
   assets
 }
 
@@ -279,6 +291,8 @@ fn mjcf_write_inertial(
     " " +
     fmt_num(inertial.inertia.iyz) +
     "\"/>\n",
+
+    //
   )
 }
 
@@ -288,6 +302,8 @@ fn mjcf_frozen_set(options : MjcfOptions) -> Map[String, Unit] {
   for name in options.freeze_joints {
     frozen.set(name, ())
   }
+
+  //
   frozen
 }
 
@@ -307,6 +323,8 @@ fn mjcf_write_joint(
   if mjcf_is_frozen(frozen, joint) {
     return
   }
+
+  //
   match joint.joint_type {
     Fixed => ()
     Floating => {
@@ -424,7 +442,11 @@ fn mjcf_contact_attrs(link_name : String, part_name : String) -> String {
   if internal {
     return " contype=\"0\" conaffinity=\"0\""
   }
+
+  // Classify floor contact by link name.
   let lower = link_name.to_lower()
+
+  //
   if lower.contains("tire") || lower.contains("wheel") || lower.contains("foot") {
     " contype=\"2\" conaffinity=\"1\" friction=\"1.2 0.01 0.001\""
   } else {
@@ -491,6 +513,8 @@ fn mjcf_min_world_z(robot : Robot, qpos : Map[String, Double]) -> Double? {
       }
     }
   }
+
+  //
   if found {
     Some(lowest)
   } else {
@@ -516,6 +540,8 @@ fn mjcf_loop_sites(robot : Robot) -> Map[String, Array[(String, Vec3)]] {
       None => sites.set(constraint.body2, [second])
     }
   }
+
+  //
   sites
 }
 
@@ -538,6 +564,8 @@ fn mjcf_add_pair(
     return
   }
   let key = mjcf_pair_key(a, b)
+
+  //
   if keys.get(key) is None {
     keys.set(key, ())
     pairs.push((a, b))
@@ -554,6 +582,8 @@ fn mjcf_contact_pairs(robot : Robot) -> Array[(String, String)] {
   for constraint in robot.loop_constraints {
     mjcf_add_pair(pairs, keys, constraint.body1, constraint.body2)
   }
+
+  // Exclude sibling pairs that share a parent.
   let groups : Map[String, Array[String]] = Map([])
   for joint in robot.joints {
     match groups.get(joint.parent) {
@@ -568,6 +598,8 @@ fn mjcf_contact_pairs(robot : Robot) -> Array[(String, String)] {
       }
     }
   }
+
+  //
   pairs
 }
 
@@ -622,6 +654,8 @@ fn mjcf_write_geom(
     None => ()
   }
   sb.write_string(mjcf_contact_attrs(link_name, part_name))
+
+  //
   sb.write_string("/>\n")
 }
 
@@ -667,6 +701,8 @@ fn mjcf_write_body(
     Some(inertial) => mjcf_write_inertial(sb, inertial, level + 1)
     None => ()
   }
+
+  // Collect visual materials for geom fallback.
   let visual_materials : Map[String, Material] = Map([])
   let mut fallback_material : Material? = None
   for visual in link.visuals {
@@ -733,6 +769,8 @@ fn mjcf_write_body(
       geom_index = geom_index + 1
     }
   }
+
+  // IMU site.
   if link.name.to_lower().contains("imu") {
     let site = link.name + "_imu"
     pad(sb, level + 1)
@@ -756,6 +794,8 @@ fn mjcf_write_body(
       }
     None => ()
   }
+
+  // Recurse into child links.
   match children.get(link.name) {
     Some(outgoing) =>
       for joint in outgoing {
@@ -783,6 +823,8 @@ fn mjcf_write_body(
     None => ()
   }
   pad(sb, level)
+
+  //
   sb.write_string("</body>\n")
 }
 
@@ -885,6 +927,8 @@ fn mjcf_write_actuators(
   if explicit.length() == 0 && legacy.length() == 0 {
     return
   }
+
+  // Emit the actuator section.
   pad(sb, 1)
   sb.write_string("<actuator>\n")
   if explicit.length() > 0 {
@@ -904,6 +948,8 @@ fn mjcf_write_actuators(
     }
   }
   pad(sb, 1)
+
+  //
   sb.write_string("</actuator>\n")
 }
 
@@ -925,6 +971,8 @@ pub fn Robot::to_mjcf_with_options(
         0.0
       }
   }
+
+  // Write the document preamble.
   let sb = StringBuilder()
   sb.write_string("<?xml version=\"1.0\"?>\n")
   sb.write_string("<mujoco model=\"" + xml_escape(self.name) + "\">\n")
@@ -953,6 +1001,7 @@ pub fn Robot::to_mjcf_with_options(
     )
   }
 
+  // Collect assets and build lookup tables.
   let frozen = mjcf_frozen_set(options)
   let assets = mjcf_collect_assets(self)
   let mesh_names = mjcf_sorted_keys(assets.meshes)
@@ -984,6 +1033,7 @@ pub fn Robot::to_mjcf_with_options(
     sb.write_string("</asset>\n")
   }
 
+  // Index links and joints, then find the root link.
   let links : Map[String, Link] = Map([])
   for link in self.links {
     links.set(link.name, link)
@@ -1010,6 +1060,7 @@ pub fn Robot::to_mjcf_with_options(
     root_name = self.links[0].name
   }
 
+  // Prepare loop sites and IMU tracking.
   let loop_sites = mjcf_loop_sites(self)
   let imu_sites : Array[String] = []
   let qpos_names : Array[String] = []
@@ -1048,6 +1099,7 @@ pub fn Robot::to_mjcf_with_options(
   pad(sb, 1)
   sb.write_string("</worldbody>\n")
 
+  // Contact exclusions.
   if options.exclude_adjacent_contacts {
     let pairs = mjcf_contact_pairs(self)
     if pairs.length() > 0 {
@@ -1068,6 +1120,7 @@ pub fn Robot::to_mjcf_with_options(
     }
   }
 
+  // Loop-closure equality constraints.
   if self.loop_constraints.length() > 0 {
     pad(sb, 1)
     sb.write_string("<equality>\n")
@@ -1088,8 +1141,10 @@ pub fn Robot::to_mjcf_with_options(
     sb.write_string("</equality>\n")
   }
 
+  // Actuators.
   mjcf_write_actuators(sb, self, options, frozen)
 
+  // IMU sensors.
   if imu_sites.length() > 0 {
     pad(sb, 1)
     sb.write_string("<sensor>\n")
@@ -1115,6 +1170,7 @@ pub fn Robot::to_mjcf_with_options(
     sb.write_string("</sensor>\n")
   }
 
+  // Home keyframe.
   if options.home_qpos.length() > 0 || options.root_z_m is Some(_) {
     let mut qpos = "0 0 " + fmt_num(root_z) + " 1 0 0 0"
     for name in qpos_names {
@@ -1129,6 +1185,8 @@ pub fn Robot::to_mjcf_with_options(
   }
 
   sb.write_string("</mujoco>\n")
+
+  //
   sb.to_string()
 }
 

@@ -45,6 +45,8 @@ test "mass converts between kilograms grams and pounds" {
   )
   assert_true(
     approx((@urdf.Mass::kg(1.0) - @urdf.Mass::grams(250.0)).to_kg(), 0.75),
+
+    //
   )
 }
 

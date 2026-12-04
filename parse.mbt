@@ -53,6 +53,8 @@ fn xp_advance(p : XmlParser) -> Unit {
     return
   }
   p.pos[0] = p.pos[0] + 1
+
+  //
   if c == Char::to_int('\n') {
     p.line[0] = p.line[0] + 1
     p.col[0] = 1
@@ -72,6 +74,8 @@ fn xp_starts(p : XmlParser, s : String) -> Bool {
       return false
     }
   }
+
+  //
   true
 }
 
@@ -92,6 +96,8 @@ fn xp_snippet(p : XmlParser) -> String {
   while end < n && xp_at(p, end) != Char::to_int('\n') {
     end = end + 1
   }
+
+  //
   xp_substr(p, start, end)
 }
 
@@ -110,6 +116,8 @@ fn is_space_code(c : Int32) -> Bool {
   c == Char::to_int(' ') ||
   c == Char::to_int('\t') ||
   c == Char::to_int('\r') ||
+
+  //
   c == Char::to_int('\n')
 }
 
@@ -130,6 +138,8 @@ fn is_name_char(c : Int32) -> Bool {
   c != Char::to_int('<') &&
   c != Char::to_int('>') &&
   c != Char::to_int('/') &&
+
+  //
   c != Char::to_int('=')
 }
 
@@ -138,6 +148,8 @@ fn xp_skip_pi(p : XmlParser) -> Unit raise UrdfParseError {
   // Consume "<?", then everything up to "?>".
   xp_advance(p)
   xp_advance(p)
+
+  //
   while true {
     if p.pos[0] >= xp_len(p) {
       xp_error(p, "unterminated processing instruction")
@@ -171,6 +183,8 @@ fn xp_read_comment(p : XmlParser) -> String raise UrdfParseError {
     }
     xp_advance(p)
   }
+
+  //
   ""
 }
 
@@ -180,6 +194,8 @@ fn xp_skip_comment(p : XmlParser) -> Unit raise UrdfParseError {
   for _ in 0..<4 {
     xp_advance(p)
   }
+
+  //
   while true {
     if p.pos[0] >= xp_len(p) {
       xp_error(p, "unterminated comment")
@@ -222,6 +238,8 @@ fn match_units_at(s : String, i : Int32, lit : String) -> Bool {
       return false
     }
   }
+
+  //
   true
 }
 
@@ -270,6 +288,8 @@ fn xml_unescape(s : String) -> String {
   if seg < n {
     sb.write_string(String::unsafe_substring(s, start=seg, end=n))
   }
+
+  //
   sb.to_string()
 }
 
@@ -293,6 +313,8 @@ fn xp_parse_element(p : XmlParser) -> XNode raise UrdfParseError {
     xp_error(p, "expected element name")
   }
   let tag = xp_substr(p, name_start, p.pos[0])
+
+  // Parse the attribute list.
   let attrs : Array[(String, String)] = []
   let attr_pos : Array[(Int32, Int32)] = []
   let mut self_closing = false
@@ -354,6 +376,8 @@ fn xp_parse_element(p : XmlParser) -> XNode raise UrdfParseError {
   if self_closing {
     return { tag, attrs, attr_pos, text: "", children: [], line, col, }
   }
+
+  // Parse child elements and text.
   let children : Array[XNode] = []
   let texts : Array[String] = []
   while true {
@@ -417,6 +441,8 @@ fn xp_parse_element(p : XmlParser) -> XNode raise UrdfParseError {
     texts.push(xml_unescape(xp_substr(p, t_start, p.pos[0])))
   }
   let joined = texts.join("").trim().to_owned()
+
+  //
   { tag, attrs, attr_pos, text: joined, children, line, col, }
 }
 
@@ -439,11 +465,17 @@ fn parse_located_document(
   if !xp_starts(p, "<") {
     xp_error(p, "expected <robot> root element")
   }
+
+  // Parse the root element.
   let root = xp_parse_element(p)
   xp_skip_misc(p)
+
+  // Reject trailing content after the root.
   if p.pos[0] < xp_len(p) {
     xp_error(p, "unexpected content after root element")
   }
+
+  //
   (root, documentation)
 }
 
@@ -453,6 +485,8 @@ fn to_raw(node : XNode) -> RawXmlNode {
   for child in node.children {
     children.push(to_raw(child))
   }
+
+  //
   { tag: node.tag, attrs: node.attrs, text: node.text, children, }
 }
 
@@ -463,6 +497,8 @@ fn xn_attr(node : XNode, name : String) -> String? {
       return Some(value)
     }
   }
+
+  //
   None
 }
 
@@ -475,6 +511,8 @@ fn xn_attr_pos(node : XNode, name : String) -> (Int32, Int32) {
     }
     i = i + 1
   }
+
+  //
   (node.line, node.col)
 }
 
@@ -499,6 +537,8 @@ fn xn_child(node : XNode, tag : String) -> XNode? {
       return Some(child)
     }
   }
+
+  //
   None
 }
 
@@ -510,6 +550,8 @@ fn xn_children(node : XNode, tag : String) -> Array[XNode] {
       out.push(child)
     }
   }
+
+  //
   out
 }
 
@@ -527,6 +569,8 @@ fn xn_extra(node : XNode, known : Array[String]) -> Array[RawXmlNode] {
       out.push(to_raw(child))
     }
   }
+
+  //
   out
 }
 
@@ -535,6 +579,8 @@ fn is_space_view(c : Int32) -> Bool {
   c == Char::to_int(' ') ||
   c == Char::to_int('\t') ||
   c == Char::to_int('\r') ||
+
+  //
   c == Char::to_int('\n')
 }
 
@@ -557,6 +603,8 @@ fn split_ws(value : String) -> Array[String] {
     }
     out.push(String::unsafe_substring(value, start~, end=i))
   }
+
+  //
   out
 }
 
@@ -568,6 +616,8 @@ fn parse_double_at(
   context : String,
 ) -> Double raise UrdfParseError {
   let text = raw.trim().to_owned()
+
+  //
   try @string.parse_double(text) catch {
     _ =>
       raise UrdfParseError({
@@ -693,6 +743,8 @@ fn parse_geometry(node : XNode) -> Geometry raise UrdfParseError {
       _ => ()
     }
   }
+
+  //
   raise UrdfParseError({
     message: "missing geometry element (box, cylinder, sphere, or mesh)",
     line: Some(node.line),
@@ -712,6 +764,8 @@ fn parse_material(node : XNode) -> Material raise UrdfParseError {
     Some(t) => Some(xn_attr_required(t, "filename"))
     None => None
   }
+
+  //
   Material::new(name, color~, texture~)
 }
 
@@ -734,6 +788,8 @@ fn parse_inertial(node : XNode) -> Inertial raise UrdfParseError {
       )
     None => Inertia::zero()
   }
+
+  //
   Inertial::new(mass, inertia, origin~)
 }
 
@@ -755,6 +811,8 @@ fn parse_visual(node : XNode) -> Visual raise UrdfParseError {
     Some(m) => Some(parse_material(m))
     None => None
   }
+
+  //
   Visual::new(geometry, name~, origin~, material~)
 }
 
@@ -772,6 +830,8 @@ fn parse_collision(node : XNode) -> Collision raise UrdfParseError {
         snippet: None,
       })
   }
+
+  //
   Collision::new(geometry, name~, origin~)
 }
 
@@ -791,12 +851,16 @@ fn parse_link(node : XNode) -> Link raise UrdfParseError {
     collisions.push(parse_collision(child))
   }
   let extra = xn_extra(node, ["inertial", "visual", "collision"])
+
+  //
   { name, inertial, visuals, collisions, extra, }
 }
 
 ///|
 fn parse_joint_type(node : XNode) -> JointType raise UrdfParseError {
   let raw = xn_attr_required(node, "type")
+
+  //
   match JointType::from_urdf_str(raw) {
     Some(jt) => jt
     None =>
@@ -824,6 +888,8 @@ fn parse_limit(node : XNode) -> JointLimit raise UrdfParseError {
     velocity=parse_double_attr(node, "velocity", 0.0),
     lower~,
     upper~,
+
+    //
   )
 }
 
@@ -905,10 +971,14 @@ fn parse_joint(node : XNode) -> Joint raise UrdfParseError {
       )
     None => None
   }
+
+  // Collect extension elements.
   let extra = xn_extra(node, [
     "origin", "parent", "child", "axis", "limit", "dynamics", "calibration", "safety_controller",
     "mimic",
   ])
+
+  //
   {
     name,
     joint_type,
@@ -960,6 +1030,8 @@ fn parse_transmission(node : XNode) -> Transmission raise UrdfParseError {
       mechanical_reduction: reduction,
     })
   }
+
+  //
   { name, trans_type, joints, actuators, }
 }
 
@@ -978,6 +1050,8 @@ fn robot_from_node(
   }
   let name = xn_attr_required(root, "name")
   let version = xn_attr(root, "version")
+
+  // Parse the robot sections in document order.
   let materials : Array[Material] = []
   for child in xn_children(root, "material") {
     materials.push(parse_material(child))
@@ -995,6 +1069,8 @@ fn robot_from_node(
     transmissions.push(parse_transmission(child))
   }
   let extra = xn_extra(root, ["material", "link", "joint", "transmission"])
+
+  //
   {
     name,
     version,
@@ -1012,6 +1088,8 @@ fn robot_from_node(
 /// Parses XML text into a generic `RawXmlNode` tree.
 pub fn parse_xml_node(xml : String) -> RawXmlNode raise UrdfParseError {
   let (root, _documentation) = parse_located_document(xml)
+
+  //
   to_raw(root)
 }
 
@@ -1019,6 +1097,8 @@ pub fn parse_xml_node(xml : String) -> RawXmlNode raise UrdfParseError {
 /// Parses a URDF XML string into a `Robot`.
 pub fn parse_urdf_from_string(xml : String) -> Robot raise UrdfParseError {
   let (root, documentation) = parse_located_document(xml)
+
+  //
   robot_from_node(root, documentation.unwrap_or(""))
 }
 

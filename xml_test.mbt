@@ -19,6 +19,8 @@ test "xml escaping" {
   assert_eq(
     @urdf.xml_escape("a&b<c>\"d\"'e'"),
     "a&amp;b&lt;c&gt;&quot;d&quot;&apos;e&apos;",
+
+    //
   )
 }
 

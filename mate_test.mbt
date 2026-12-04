@@ -336,6 +336,8 @@ test "forward kinematics applies mimic offset" {
       link2.apply_dir((1.0, 0.0, 0.0)),
       (@math.cos(angle), @math.sin(angle), 0.0),
     ),
+
+    //
   )
 }
 

@@ -36,6 +36,8 @@ fn bundle_robot() -> @urdf.Robot {
       @urdf.Inertial::from_box(0.05, 0.05, 0.05, mass=0.2),
     ),
   )
+
+  //
   .add_joint(@urdf.Joint::fixed("j", parent="base", child="arm"))
 }
 
