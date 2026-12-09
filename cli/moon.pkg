@@ -1,4 +1,5 @@
 import {
+  "gmlewis/urdf",
   "moonbitlang/async/stdio",
   "moonbitlang/core/argparse",
   "moonbitlang/core/builtin",

@@ -15,6 +15,8 @@ pub fn fmt_vec3((Double, Double, Double)) -> String
 
 pub fn format_urdf_parse_error(UrdfParseErrorInfo) -> String
 
+pub fn get_version() -> String
+
 pub fn matrix_to_rpy(Matrix3x3) -> (Double, Double, Double)
 
 pub async fn parse_urdf_from_file(String) -> Robot
