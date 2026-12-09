@@ -70,8 +70,8 @@ async test "writes a full bundle that passes the Python validator" {
       "<mesh filename=\"package://galileo_quadruped/meshes/part.gltf\"/>",
     ),
   )
-  let (code, output) = @process.collect_output_merged("python3", [
-    "scripts/validate_urdf.py", "--check-meshes", urdf_path,
+  let (code, output) = @process.collect_output_merged("moon", [
+    "run", "scripts/validate_urdf", "--", "--check-meshes", urdf_path,
   ])
   let text = output.text()
   if code != 0 {

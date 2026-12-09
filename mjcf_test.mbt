@@ -138,8 +138,8 @@ async test "mjcf is well formed and keeps the robot valid" {
   if xml_code != 0 {
     fail(xml_out.text())
   }
-  let (urdf_code, urdf_out) = @process.collect_output_merged("python3", [
-    "scripts/validate_urdf.py", "/tmp/mjcf-loop.urdf",
+  let (urdf_code, urdf_out) = @process.collect_output_merged("moon", [
+    "run", "scripts/validate_urdf", "--", "/tmp/mjcf-loop.urdf",
   ])
   if urdf_code != 0 {
     fail(urdf_out.text())
