@@ -71,7 +71,7 @@ async test "writes a full bundle that passes the Python validator" {
     ),
   )
   let (code, output) = @process.collect_output_merged("moon", [
-    "run", "scripts/validate_urdf", "--", "--check-meshes", urdf_path,
+    "run", "scripts/validate-urdf", "--", "--check-meshes", urdf_path,
   ])
   let text = output.text()
   if code != 0 {

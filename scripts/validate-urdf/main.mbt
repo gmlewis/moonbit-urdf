@@ -13,7 +13,7 @@
 ///   * `meshes` (with `--check-meshes`): every referenced mesh file exists.
 ///
 /// Usage:
-///   moon run scripts/validate_urdf -- <robot.urdf> [--check-meshes] [--package-root DIR]
+///   moon run scripts/validate-urdf -- <robot.urdf> [--check-meshes] [--package-root DIR]
 
 ///|
 struct Check {
@@ -40,7 +40,7 @@ fn ValidationResult::is_ok(self : ValidationResult) -> Bool {
 ///|
 fn usage() -> Unit {
   println(
-    "usage: moon run scripts/validate_urdf -- [--check-meshes] [--package-root DIR] <robot.urdf>",
+    "usage: moon run scripts/validate-urdf -- [--check-meshes] [--package-root DIR] <robot.urdf>",
   )
   println("")
   println("Validate a URDF file for structural and physical correctness.")

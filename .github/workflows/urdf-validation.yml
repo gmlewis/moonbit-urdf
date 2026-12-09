@@ -43,4 +43,4 @@ jobs:
         run: moon update
 
       - name: validator self-test
-        run: moon test scripts/validate_urdf
+        run: moon test scripts/validate-urdf

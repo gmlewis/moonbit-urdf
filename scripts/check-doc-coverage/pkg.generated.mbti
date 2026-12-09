@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "gmlewis/urdf/scripts/check_doc_coverage"
+package "gmlewis/urdf/scripts/check-doc-coverage"
 
 // Values
 pub async fn collect_files(Array[String], all~ : Bool) -> Array[String]

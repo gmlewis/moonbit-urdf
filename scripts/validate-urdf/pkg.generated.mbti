@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "gmlewis/urdf/scripts/validate_urdf"
+package "gmlewis/urdf/scripts/validate-urdf"
 
 // Values
 
