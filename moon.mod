@@ -1,9 +1,9 @@
 name = "gmlewis/urdf"
 
-version = "0.2.39"
+version = "0.2.40"
 
 import {
-  "gmlewis/step@0.2.39",
+  "gmlewis/step@0.2.40",
   "moonbitlang/async@0.22.11",
 }
 
