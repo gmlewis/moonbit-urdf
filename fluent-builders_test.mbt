@@ -44,8 +44,8 @@ test "Robot::attach_* builds valid multi-link kinematic chain with transmissions
     .with_inertial(@urdf.Inertial::from_box(0.04, 0.04, 0.04, mass=0.1))
 
   let limit = @urdf.JointLimit::new(
-    lower=Some(-1.57),
-    upper=Some(1.57),
+    lower=Some(-@math.PI / 2.0),
+    upper=Some(@math.PI / 2.0),
     effort=10.0,
     velocity=5.0,
   )
