@@ -3,12 +3,12 @@
 ///
 /// The canonical definition lives in `gmlewis/step/components/common`; this
 /// alias keeps the URDF-facing name without defining a second struct. The
-/// shared connector stores millimetres and degrees internally and provides
+/// shared connector stores millimeters and degrees internally and provides
 /// `from_m_rad` / `to_m_rad` for the URDF XML boundary.
 pub type MateConnector = @step_common.MateConnector
 
 ///|
-/// origin_of_mate converts a shared connector frame to the URDF metre/radian
+/// origin_of_mate converts a shared connector frame to the URDF meter/radian
 /// `Origin`.
 fn origin_of_mate(mate : @step_common.MateConnector) -> Origin {
   let (xyz, rpy) = mate.to_m_rad()
@@ -43,8 +43,8 @@ fn align_mate_axis(
 /// child-link pose at `q = 0`) and the joint axis expressed in the child
 /// frame.
 ///
-/// This is a metre/radian wrapper around the shared `snap_connectors`; the
-/// offset is converted to millimetres and the result back to a URDF `Origin`.
+/// This is a meter/radian wrapper around the shared `snap_connectors`; the
+/// offset is converted to millimeters and the result back to a URDF `Origin`.
 /// The returned axis follows the same anti-parallel insertion convention as
 /// `@step_common.MatePair::resolve`, so a joint built from component
 /// connectors uses the same axis direction as the CAD mate.

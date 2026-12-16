@@ -221,7 +221,7 @@ pub fn Transform::identity() -> Transform {
 }
 
 ///|
-/// Builds a transform from a URDF `<origin>`: the rotation comes from the fixed-axis roll/pitch/yaw `rpy` (radians) and the translation is `xyz` (metres).
+/// Builds a transform from a URDF `<origin>`: the rotation comes from the fixed-axis roll/pitch/yaw `rpy` (radians) and the translation is `xyz` (meters).
 pub fn Transform::from_origin(origin : Origin) -> Transform {
   {
     rot: rotation_matrix_rpy(origin.rpy.0, origin.rpy.1, origin.rpy.2),
@@ -230,7 +230,7 @@ pub fn Transform::from_origin(origin : Origin) -> Transform {
 }
 
 ///|
-/// Converts `self` back into an `Origin`: the translation becomes `xyz` (metres) and the rotation is re-expressed as fixed-axis roll/pitch/yaw radians via `matrix_to_rpy`.
+/// Converts `self` back into an `Origin`: the translation becomes `xyz` (meters) and the rotation is re-expressed as fixed-axis roll/pitch/yaw radians via `matrix_to_rpy`.
 pub fn Transform::to_origin(self : Transform) -> Origin {
   { xyz: self.trans, rpy: matrix_to_rpy(self.rot), }
 }
@@ -255,7 +255,7 @@ pub fn Transform::inverse(self : Transform) -> Transform {
 }
 
 ///|
-/// Returns the image of point `p` under this transform: rotation applied first, then translation. `p` and the result are in metres.
+/// Returns the image of point `p` under this transform: rotation applied first, then translation. `p` and the result are in meters.
 pub fn Transform::apply_point(self : Transform, p : Vec3) -> Vec3 {
   v3_add(self.rot.apply(p), self.trans)
 }

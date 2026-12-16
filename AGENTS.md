@@ -17,8 +17,8 @@ bundle exporter.
 
 - `types.mbt` / `builders.mbt`: immutable typed URDF model and fluent builders.
   Every builder returns a new value; never mutate shared state.
-- Units: builder APIs that take dimensions use metres for URDF values; helpers
-  with `_mm` / `from_mm_deg` names accept millimetres and degrees. Preserve that
+- Units: builder APIs that take dimensions use meters for URDF values; helpers
+  with `_mm` / `from_mm_deg` names accept millimeters and degrees. Preserve that
   boundary.
 - `mate.mbt`: mate-connector snapping and joint construction. The canonical
   `MateConnector` / `MatePair` types live in

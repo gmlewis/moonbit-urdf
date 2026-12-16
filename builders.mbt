@@ -39,7 +39,7 @@ pub fn Visual::with_color(self : Visual, name : String, color : Rgba) -> Visual 
 }
 
 ///|
-/// Builds a collision element for `geometry`; `name` defaults to no name and `origin` to the identity frame. Geometry dimensions are in metres.
+/// Builds a collision element for `geometry`; `name` defaults to no name and `origin` to the identity frame. Geometry dimensions are in meters.
 pub fn Collision::new(
   geometry : Geometry,
   name~ : String? = None,
@@ -119,7 +119,7 @@ pub fn Link::add_extra(self : Link, node : RawXmlNode) -> Link {
 }
 
 ///|
-/// Builds a joint of `joint_type` connecting the `parent` link to the `child` link. `origin` locates the child frame relative to the parent at zero joint position; `axis` (default `(1, 0, 0)`) is the motion axis in the child frame — a unit vector, joint rotation in radians, prismatic travel in metres.
+/// Builds a joint of `joint_type` connecting the `parent` link to the `child` link. `origin` locates the child frame relative to the parent at zero joint position; `axis` (default `(1, 0, 0)`) is the motion axis in the child frame — a unit vector, joint rotation in radians, prismatic travel in meters.
 pub fn Joint::new(
   name : String,
   joint_type : JointType,
@@ -188,7 +188,7 @@ pub fn Joint::continuous(
 }
 
 ///|
-/// Builds a prismatic joint translating along `axis` (default z) whose `limit` is required; lower/upper are in metres, effort in N and velocity in m/s.
+/// Builds a prismatic joint translating along `axis` (default z) whose `limit` is required; lower/upper are in meters, effort in N and velocity in m/s.
 pub fn Joint::prismatic(
   name : String,
   parent~ : String,
@@ -236,7 +236,7 @@ pub fn Joint::with_axis(self : Joint, axis : Vec3) -> Joint {
 }
 
 ///|
-/// Returns a copy of this joint with `limit` attached; required for revolute and prismatic joints (bounds in radians or metres respectively).
+/// Returns a copy of this joint with `limit` attached; required for revolute and prismatic joints (bounds in radians or meters respectively).
 pub fn Joint::with_limit(self : Joint, limit : JointLimit) -> Joint {
   { ..self, limit: Some(limit), }
 }

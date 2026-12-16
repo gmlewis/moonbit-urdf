@@ -35,13 +35,13 @@ pub fn Rgba::blue() -> Rgba {
 }
 
 ///|
-/// Creates the opaque dark grey preset, `(0.2, 0.2, 0.2)`.
-pub fn Rgba::grey() -> Rgba {
+/// Creates the opaque dark gray preset, `(0.2, 0.2, 0.2)`.
+pub fn Rgba::gray() -> Rgba {
   { r: 0.2, g: 0.2, b: 0.2, a: 1.0, }
 }
 
 ///|
-/// Creates the opaque light grey preset, `(0.75, 0.75, 0.75)`.
+/// Creates the opaque light gray preset, `(0.75, 0.75, 0.75)`.
 pub fn Rgba::silver() -> Rgba {
   { r: 0.75, g: 0.75, b: 0.75, a: 1.0, }
 }
@@ -99,7 +99,7 @@ pub fn Rgba::yellow() -> Rgba {
 /// radians.
 #derive(Debug, Eq)
 pub(all) struct Origin {
-  /// Translation `(x, y, z)` in metres, resolved in the parent frame.
+  /// Translation `(x, y, z)` in meters, resolved in the parent frame.
   xyz : Vec3
   /// Fixed-axis roll/pitch/yaw rotation about X, Y and Z, in radians.
   rpy : Vec3
@@ -112,7 +112,7 @@ pub fn Origin::identity() -> Origin {
 }
 
 ///|
-/// Creates an origin from a translation in metres and fixed-axis roll/pitch/yaw in radians; both default to zero.
+/// Creates an origin from a translation in meters and fixed-axis roll/pitch/yaw in radians; both default to zero.
 pub fn Origin::new(
   xyz~ : Vec3 = (0.0, 0.0, 0.0),
   rpy~ : Vec3 = (0.0, 0.0, 0.0),
@@ -170,13 +170,13 @@ pub(all) enum Geometry {
 }
 
 ///|
-/// Creates a box geometry with side lengths `sx`, `sy`, `sz` in metres.
+/// Creates a box geometry with side lengths `sx`, `sy`, `sz` in meters.
 pub fn Geometry::box(sx : Double, sy : Double, sz : Double) -> Geometry {
   Box((sx, sy, sz))
 }
 
 ///|
-/// Creates a box geometry from side lengths in millimetres, converted to metres.
+/// Creates a box geometry from side lengths in millimeters, converted to meters.
 pub fn Geometry::box_mm(
   sx_mm : Double,
   sy_mm : Double,
@@ -186,13 +186,13 @@ pub fn Geometry::box_mm(
 }
 
 ///|
-/// Creates a cylinder with `radius` and `length` in metres, its axis along the local Z axis.
+/// Creates a cylinder with `radius` and `length` in meters, its axis along the local Z axis.
 pub fn Geometry::cylinder(radius : Double, length : Double) -> Geometry {
   Cylinder(radius, length)
 }
 
 ///|
-/// Creates a cylinder from `radius_mm` and `length_mm` in millimetres, converted to metres; axis along local Z.
+/// Creates a cylinder from `radius_mm` and `length_mm` in millimeters, converted to meters; axis along local Z.
 pub fn Geometry::cylinder_mm(
   radius_mm : Double,
   length_mm : Double,
@@ -201,13 +201,13 @@ pub fn Geometry::cylinder_mm(
 }
 
 ///|
-/// Creates a sphere with `radius` in metres.
+/// Creates a sphere with `radius` in meters.
 pub fn Geometry::sphere(radius : Double) -> Geometry {
   Sphere(radius)
 }
 
 ///|
-/// Creates a sphere from `radius_mm` in millimetres, converted to metres.
+/// Creates a sphere from `radius_mm` in millimeters, converted to meters.
 pub fn Geometry::sphere_mm(radius_mm : Double) -> Geometry {
   Sphere(radius_mm * 0.001)
 }
@@ -219,7 +219,7 @@ pub fn Geometry::mesh(filename : String, scale~ : Vec3? = None) -> Geometry {
 }
 
 ///|
-/// Creates a mesh geometry referencing `filename` (typically in millimetre units) with a uniform 0.001 scale, yielding metre-sized geometry.
+/// Creates a mesh geometry referencing `filename` (typically in millimeter units) with a uniform 0.001 scale, yielding meter-sized geometry.
 pub fn Geometry::mesh_mm(filename : String) -> Geometry {
   Mesh(filename, Some((0.001, 0.001, 0.001)))
 }
@@ -273,7 +273,7 @@ pub(all) struct RawXmlNode {
 pub(all) struct Visual {
   /// Optional name identifying this visual within the link.
   name : String?
-  /// Pose of the geometry relative to the link frame; translation in metres, rotation in radians.
+  /// Pose of the geometry relative to the link frame; translation in meters, rotation in radians.
   origin : Origin
   /// The shape to render.
   geometry : Geometry
@@ -287,7 +287,7 @@ pub(all) struct Visual {
 pub(all) struct Collision {
   /// Optional name identifying this collision element within the link.
   name : String?
-  /// Pose of the geometry relative to the link frame; translation in metres, rotation in radians.
+  /// Pose of the geometry relative to the link frame; translation in meters, rotation in radians.
   origin : Origin
   /// The shape to test for collisions.
   geometry : Geometry
@@ -340,7 +340,7 @@ pub fn Inertia::new(
 /// The inertial properties of a link: center-of-mass frame, mass, and tensor.
 #derive(Debug, Eq)
 pub(all) struct Inertial {
-  /// Pose of the center-of-mass frame relative to the link frame; translation in metres, rotation in radians.
+  /// Pose of the center-of-mass frame relative to the link frame; translation in meters, rotation in radians.
   origin : Origin
   /// Mass of the link in kilograms.
   mass : Double
@@ -407,13 +407,13 @@ pub fn JointType::from_urdf_str(s : String) -> JointType? {
 /// Joint travel limits.
 #derive(Debug, Eq)
 pub(all) struct JointLimit {
-  /// Lower travel limit in radians for revolute joints or metres for prismatic joints; None means unbounded below.
+  /// Lower travel limit in radians for revolute joints or meters for prismatic joints; None means unbounded below.
   lower : Double?
-  /// Upper travel limit in radians for revolute joints or metres for prismatic joints; None means unbounded above.
+  /// Upper travel limit in radians for revolute joints or meters for prismatic joints; None means unbounded above.
   upper : Double?
-  /// Maximum effort the joint may exert: newton-metres for revolute joints, newtons for prismatic joints.
+  /// Maximum effort the joint may exert: newton-meters for revolute joints, newtons for prismatic joints.
   effort : Double
-  /// Maximum joint velocity: radians per second for revolute joints, metres per second for prismatic joints.
+  /// Maximum joint velocity: radians per second for revolute joints, meters per second for prismatic joints.
   velocity : Double
 }
 
@@ -451,9 +451,9 @@ pub fn JointDynamics::new(
 /// Joint calibration reference positions.
 #derive(Debug, Eq)
 pub(all) struct JointCalibration {
-  /// Joint position at which the calibration rising edge trips, in the joint's position unit (radians or metres).
+  /// Joint position at which the calibration rising edge trips, in the joint's position unit (radians or meters).
   rising : Double?
-  /// Joint position at which the calibration falling edge trips, in the joint's position unit (radians or metres).
+  /// Joint position at which the calibration falling edge trips, in the joint's position unit (radians or meters).
   falling : Double?
 }
 
@@ -461,9 +461,9 @@ pub(all) struct JointCalibration {
 /// Joint safety controller limits.
 #derive(Debug, Eq)
 pub(all) struct SafetyController {
-  /// Lower soft limit in the joint's position unit (radians for revolute, metres for prismatic); must lie above the hard lower limit.
+  /// Lower soft limit in the joint's position unit (radians for revolute, meters for prismatic); must lie above the hard lower limit.
   soft_lower_limit : Double
-  /// Upper soft limit in the joint's position unit (radians for revolute, metres for prismatic); must lie below the hard upper limit.
+  /// Upper soft limit in the joint's position unit (radians for revolute, meters for prismatic); must lie below the hard upper limit.
   soft_upper_limit : Double
   /// Gain of the safety controller's position feedback term.
   k_position : Double
@@ -479,7 +479,7 @@ pub(all) struct JointMimic {
   joint : String
   /// Scale factor applied to the mimicked joint's position; 1.0 reproduces it exactly.
   multiplier : Double
-  /// Constant offset added after scaling, in the mimicked joint's position unit (radians or metres).
+  /// Constant offset added after scaling, in the mimicked joint's position unit (radians or meters).
   offset : Double
 }
 
@@ -501,7 +501,7 @@ pub(all) struct Joint {
   name : String
   /// Kind of motion the joint permits; see JointType.
   joint_type : JointType
-  /// Pose of the joint (child) frame relative to the parent link frame; translation in metres, rotation in radians.
+  /// Pose of the joint (child) frame relative to the parent link frame; translation in meters, rotation in radians.
   origin : Origin
   /// Name of the parent link.
   parent : String
@@ -560,7 +560,7 @@ pub(all) struct Transmission {
 }
 
 ///|
-/// A closed-chain constraint between two link frames. Anchors are metres in
+/// A closed-chain constraint between two link frames. Anchors are meters in
 /// each link's local frame.
 #derive(Debug, Eq)
 pub(all) struct LoopConstraint {
@@ -568,11 +568,11 @@ pub(all) struct LoopConstraint {
   name : String
   /// Name of the first link the constraint connects.
   body1 : String
-  /// Anchor point on the first link, in metres in that link's local frame.
+  /// Anchor point on the first link, in meters in that link's local frame.
   anchor1 : Vec3
   /// Name of the second link the constraint connects.
   body2 : String
-  /// Anchor point on the second link, in metres in that link's local frame.
+  /// Anchor point on the second link, in meters in that link's local frame.
   anchor2 : Vec3
 }
 

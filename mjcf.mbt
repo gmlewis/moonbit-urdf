@@ -76,7 +76,7 @@ pub(all) struct MjcfOptions {
   /// World Z lift for the root free body. Computed from the home pose's
   /// lowest collision geometry when `None` and `home_qpos` is non-empty.
   root_z_m : Double?
-  /// Home/standing joint positions (joint name -> radians or metres).
+  /// Home/standing joint positions (joint name -> radians or meters).
   home_qpos : Map[String, Double]
   /// Explicit actuators. Empty keeps the legacy "motor for every limited joint"
   /// behavior.

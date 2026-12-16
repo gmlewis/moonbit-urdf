@@ -17,8 +17,8 @@ fn empty_robot() -> @urdf.Robot {
 }
 
 ///|
-test "mate connector stores millimetres and normalizes its axis" {
-  // The URDF boundary is metres/radians; the shared connector stores mm/deg.
+test "mate connector stores millimeters and normalizes its axis" {
+  // The URDF boundary is meters/radians; the shared connector stores mm/deg.
   let m = @urdf.MateConnector::from_m_rad(
     "m",
     (0.1, 0.0, 0.0),

@@ -76,7 +76,7 @@
 /// ## Mate connectors and forward kinematics
 ///
 /// A `MateConnector` is a named frame plus an axis. It is the canonical type
-/// from `gmlewis/step/components/common`: the frame is stored in millimetres
+/// from `gmlewis/step/components/common`: the frame is stored in millimeters
 /// and degrees and converted with `from_m_rad` / `to_m_rad` at the URDF
 /// boundary. `Joint::from_mates()` snaps two connectors together with
 /// `snap_mates()`, and

@@ -462,8 +462,8 @@ pub fn Rgba::black() -> Self
 pub fn Rgba::blue() -> Self
 pub fn Rgba::cyan() -> Self
 pub fn Rgba::equal(Self, Self) -> Bool
+pub fn Rgba::gray() -> Self
 pub fn Rgba::green() -> Self
-pub fn Rgba::grey() -> Self
 pub fn Rgba::magenta() -> Self
 pub fn Rgba::new(Double, Double, Double, a? : Double) -> Self
 pub fn Rgba::not_equal(Self, Self) -> Bool
