@@ -56,6 +56,9 @@ bundle exporter.
 - `moon fmt` formats the code.
 - `./test-all.sh` runs `moon fmt`, `moon info`, and the unit tests. Run it
   frequently.
+- **Pure-MoonBit CI invariant (`check.yml`)**: `check.yml` (and `moon test`)
+  must remain pure-MoonBit with no external CAD kernel (`occt-draw`, `DRAWEXE`,
+  `solidcraft-cli`, or Python OCP) and stay pinned to `ubuntu-24.04`.
 - New repo automation (helper scripts, checkers, codemods) is written in
   MoonBit `.mbtx` script mode and run with `moon run scripts/<name>.mbtx`;
   import `gmlewis/urdf` for library logic instead of re-implementing it.
