@@ -212,12 +212,12 @@ fn check_geometry(
       Ok(size) => {
         let mut bad = false
         for v in size {
-          if v <= 0.0 {
+          if !is_finite(v) || v <= 0.0 {
             bad = true
           }
         }
         if bad {
-          problems.push("\{where_str}: box size must be positive")
+          problems.push("\{where_str}: box size must be finite and positive")
         }
       }
     }
@@ -226,8 +226,13 @@ fn check_geometry(
     let l_raw = attr_get(shape, "length").unwrap_or("0")
     match (parse_double_strict(r_raw), parse_double_strict(l_raw)) {
       (Some(radius), Some(length)) =>
-        if radius <= 0.0 || length <= 0.0 {
-          problems.push("\{where_str}: cylinder dimensions must be positive")
+        if !is_finite(radius) ||
+          !is_finite(length) ||
+          radius <= 0.0 ||
+          length <= 0.0 {
+          problems.push(
+            "\{where_str}: cylinder dimensions must be finite and positive",
+          )
         }
       _ =>
         problems.push(
@@ -238,8 +243,10 @@ fn check_geometry(
     let r_raw = attr_get(shape, "radius").unwrap_or("0")
     match parse_double_strict(r_raw) {
       Some(radius) =>
-        if radius <= 0.0 {
-          problems.push("\{where_str}: sphere radius must be positive")
+        if !is_finite(radius) || radius <= 0.0 {
+          problems.push(
+            "\{where_str}: sphere radius must be finite and positive",
+          )
         }
       None =>
         problems.push("\{where_str}: invalid sphere attributes (invalid float)")
@@ -253,7 +260,17 @@ fn check_geometry(
       None => ()
       Some(scale) =>
         match parse_floats(scale, 3) {
-          Ok(_) => ()
+          Ok(values) => {
+            let mut non_finite = false
+            for v in values {
+              if !is_finite(v) {
+                non_finite = true
+              }
+            }
+            if non_finite {
+              problems.push("\{where_str}: mesh scale must be finite")
+            }
+          }
           Err(err) =>
             problems.push("\{where_str}: invalid mesh attributes (\{err})")
         }
@@ -311,8 +328,8 @@ fn check_inertial(link : @urdf.RawXmlNode, where_str : String) -> Array[String] 
       match parse_double_strict(raw) {
         None => problems.push("\{where_str}: invalid mass value")
         Some(mass) =>
-          if mass <= 0.0 {
-            problems.push("\{where_str}: mass must be positive")
+          if !is_finite(mass) || mass <= 0.0 {
+            problems.push("\{where_str}: mass must be finite and positive")
           }
       }
     }
@@ -323,16 +340,55 @@ fn check_inertial(link : @urdf.RawXmlNode, where_str : String) -> Array[String] 
       let ixx_opt = parse_double_strict(attr_get(inertia, "ixx").unwrap_or("0"))
       let iyy_opt = parse_double_strict(attr_get(inertia, "iyy").unwrap_or("0"))
       let izz_opt = parse_double_strict(attr_get(inertia, "izz").unwrap_or("0"))
-      match (ixx_opt, iyy_opt, izz_opt) {
-        (Some(ixx), Some(iyy), Some(izz)) =>
-          if ixx <= 0.0 || iyy <= 0.0 || izz <= 0.0 {
+      let ixy_opt = parse_double_strict(attr_get(inertia, "ixy").unwrap_or("0"))
+      let ixz_opt = parse_double_strict(attr_get(inertia, "ixz").unwrap_or("0"))
+      let iyz_opt = parse_double_strict(attr_get(inertia, "iyz").unwrap_or("0"))
+      match (ixx_opt, iyy_opt, izz_opt, ixy_opt, ixz_opt, iyz_opt) {
+        (Some(ixx), Some(iyy), Some(izz), Some(ixy), Some(ixz), Some(iyz)) =>
+          if !is_finite(ixx) ||
+            !is_finite(iyy) ||
+            !is_finite(izz) ||
+            !is_finite(ixy) ||
+            !is_finite(ixz) ||
+            !is_finite(iyz) {
+            problems.push("\{where_str}: inertia components must be finite")
+          } else if ixx <= 0.0 || iyy <= 0.0 || izz <= 0.0 {
             problems.push("\{where_str}: principal moments must be positive")
-          } else if ixx + iyy < izz - 1.0e-12 ||
-            ixx + izz < iyy - 1.0e-12 ||
-            iyy + izz < ixx - 1.0e-12 {
-            problems.push("\{where_str}: inertia triangle inequality violated")
+          } else {
+            let m2 = ixx * iyy - ixy * ixy
+            let det = ixx * (iyy * izz - iyz * iyz) -
+              ixy * (ixy * izz - iyz * ixz) +
+              ixz * (ixy * iyz - iyy * ixz)
+            if m2 <= 0.0 || det <= 0.0 {
+              problems.push(
+                "\{where_str}: inertia tensor is not positive definite",
+              )
+            } else {
+              let half_trace = 0.5 * (ixx + iyy + izz)
+              let mxx = half_trace - ixx
+              let myy = half_trace - iyy
+              let mzz = half_trace - izz
+              let tol = 1.0e-12
+              let m_xy = mxx * myy - ixy * ixy
+              let m_xz = mxx * mzz - ixz * ixz
+              let m_yz = myy * mzz - iyz * iyz
+              let m_det = mxx * (myy * mzz - iyz * iyz) -
+                ixy * (ixy * mzz + iyz * ixz) -
+                ixz * (ixy * iyz + myy * ixz)
+              if mxx < -tol ||
+                myy < -tol ||
+                mzz < -tol ||
+                m_xy < -tol ||
+                m_xz < -tol ||
+                m_yz < -tol ||
+                m_det < -tol {
+                problems.push(
+                  "\{where_str}: inertia triangle inequality violated",
+                )
+              }
+            }
           }
-        _ => problems.push("\{where_str}: invalid inertia diagonal")
+        _ => problems.push("\{where_str}: invalid inertia tensor")
       }
     }
   }
@@ -545,17 +601,19 @@ fn check_joints(root : @urdf.RawXmlNode) -> Array[String] {
         let upper_attr = attr_get(lim, "upper")
         match (effort_opt, velocity_opt) {
           (Some(effort), Some(velocity)) => {
-            if effort < 0.0 {
-              problems.push("\{where_str}: negative effort")
+            if !is_finite(effort) || effort < 0.0 {
+              problems.push("\{where_str}: invalid effort")
             }
-            if velocity < 0.0 {
-              problems.push("\{where_str}: negative velocity")
+            if !is_finite(velocity) || velocity < 0.0 {
+              problems.push("\{where_str}: invalid velocity")
             }
             match (lower_attr, upper_attr) {
               (Some(l_raw), Some(u_raw)) =>
                 match (parse_double_strict(l_raw), parse_double_strict(u_raw)) {
                   (Some(lower), Some(upper)) =>
-                    if lower > upper {
+                    if !is_finite(lower) || !is_finite(upper) {
+                      problems.push("\{where_str}: non-finite <limit> bounds")
+                    } else if lower > upper {
                       problems.push("\{where_str}: lower exceeds upper")
                     }
                   _ => problems.push("\{where_str}: invalid <limit> values")

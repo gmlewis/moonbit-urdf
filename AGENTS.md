@@ -31,8 +31,9 @@ bundle exporter.
   Theorem, and `Inertial::combine`.
 - `diagnostics.mbt`: topological and physical validation. Do not weaken checks
   to make a fixture pass; fix the model or the diagnostic.
-- `bundle.mbt`: multi-file ROS package export (`package.xml`, URDF, mesh
-  assets). Mesh assets are supplied as bytes or text by the caller.
+- `bundle.mbt`: multi-file ROS 2 package export (`package.xml`,
+  `CMakeLists.txt`, URDF, MJCF, and mesh assets). Mesh assets are supplied as
+  bytes or text by the caller.
 
 ## Coding convention
 
@@ -60,8 +61,9 @@ bundle exporter.
   import `gmlewis/urdf` for library logic instead of re-implementing it.
   Convert an existing Python/shell script only when you are already touching
   it and it has no OCCT/OCCT-subprocess dependency.
-- `python3 scripts/validate_urdf_test.py` runs the validator self-tests.
-- `python3 scripts/validate_urdf.py <file.urdf>` checks XML syntax, links,
+- `moon test -p gmlewis/urdf/scripts/validate-urdf` runs the validator
+  self-tests.
+- `moon run scripts/validate-urdf -- <file.urdf>` checks XML syntax, links,
   joints, topology, physics, and optionally mesh references
   (`--check-meshes --package-root <dir>`).
 - Do not run `./update.sh`; it is a maintainer-only dependency update script.
@@ -89,9 +91,9 @@ bundle exporter.
 - `moon info` regenerates `pkg.generated.mbti`. Review its diff like an API
   changelog; CI runs `moon info && git diff --exit-code`. Never hand-edit
   `.mbti` files.
-- `README.mbt.md` is both Markdown and a black-box test file: fenced
-  ` ```mbt check ` blocks run under `moon test`, and `README.md` is a symlink
-  to it. Use `mbt nocheck` for snippets that must not execute.
+- `README.mbt.md` is a symlink to `README.md`, making `README.md` both Markdown
+  and a black-box test file whose fenced ` ```mbt check ` blocks run under
+  `moon test`. Use `mbt nocheck` for snippets that must not execute.
 - Every new `pub`/`pub(all)` declaration and every `pub(all)` field ships
   with a real `///` doc: state the contract, units, and error behavior, not
   a restatement of the name. New or non-obvious public APIs also get at

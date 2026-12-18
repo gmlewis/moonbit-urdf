@@ -117,29 +117,33 @@ test "urdf preserves loop constraints in comments" {
 
 ///|
 async test "mjcf is well formed and keeps the robot valid" {
+  let dir = @fs.tmpdir(prefix="urdf-mjcf-")
+  defer @fs.rmdir(dir, recursive=true)
+  let mjcf_path = dir + "/mjcf-test.xml"
+  let urdf_path = dir + "/mjcf-loop.urdf"
   let robot = mjcf_demo_robot()
   let xml = robot.to_mjcf_string(mesh_dir="../meshes")
   @fs.write_file(
-    "/tmp/mjcf-test.xml",
+    mjcf_path,
     @encoding/utf8.encode(xml),
     permission=0o644,
     create_mode=@fs.CreateMode::CreateOrTruncate,
   )
   @fs.write_file(
-    "/tmp/mjcf-loop.urdf",
+    urdf_path,
     @encoding/utf8.encode(robot.to_urdf_xml()),
     permission=0o644,
     create_mode=@fs.CreateMode::CreateOrTruncate,
   )
 
   let (xml_code, xml_out) = @process.collect_output_merged("python3", [
-    "-c", "import xml.etree.ElementTree as ET; ET.parse('/tmp/mjcf-test.xml')",
+    "-c", "import sys, xml.etree.ElementTree as ET; ET.parse(sys.argv[1])", mjcf_path,
   ])
   if xml_code != 0 {
     fail(xml_out.text())
   }
   let (urdf_code, urdf_out) = @process.collect_output_merged("moon", [
-    "run", "scripts/validate-urdf", "--", "/tmp/mjcf-loop.urdf",
+    "run", "scripts/validate-urdf", "--", urdf_path,
   ])
   if urdf_code != 0 {
     fail(urdf_out.text())
@@ -153,7 +157,7 @@ async test "mjcf is well formed and keeps the robot valid" {
   ])
   if import_code == 0 {
     let (load_code, load_out) = @process.collect_output_merged("python3", [
-      "-c", "import mujoco; mujoco.MjModel.from_xml_path('/tmp/mjcf-test.xml')",
+      "-c", "import sys, mujoco; mujoco.MjModel.from_xml_path(sys.argv[1])", mjcf_path,
     ])
     if load_code != 0 {
       fail(load_out.text())
@@ -282,4 +286,76 @@ test "mjcf disables contact on internal cycloidal and harmonic stage parts" {
   let xml = robot.to_mjcf_string()
   assert_true(xml.contains("contype=\"0\" conaffinity=\"0\""))
   assert_true(!xml.contains("contype=\"4\""))
+}
+
+///|
+test "mjcf preserves mesh scale on asset" {
+  let link = @urdf.Link::new("part")
+    .with_inertial(@urdf.Inertial::from_box(0.1, 0.1, 0.1, mass=1.0))
+    .add_visual(
+      @urdf.Visual::new(
+        @urdf.Geometry::mesh(
+          "package://pkg/meshes/part.stl",
+          scale=Some((0.001, 0.001, 0.001)),
+        ),
+      ),
+    )
+  let robot = @urdf.Robot::new("scaled-mesh-bot").add_link(link)
+  let xml = robot.to_mjcf_string()
+  assert_true(
+    xml.contains(
+      "<mesh name=\"part_stl\" file=\"part.stl\" scale=\"0.001 0.001 0.001\"/>",
+    ),
+  )
+}
+
+///|
+test "mjcf emits both visual and collision geoms when both are present" {
+  let link = @urdf.Link::new("chassis")
+    .with_inertial(@urdf.Inertial::from_box(0.2, 0.1, 0.05, mass=2.0))
+    .add_collision(@urdf.Collision::new(@urdf.Geometry::box(0.2, 0.1, 0.05)))
+    .add_visual(
+      @urdf.Visual::new(
+        @urdf.Geometry::mesh(
+          "package://pkg/meshes/chassis.stl",
+          scale=Some((0.001, 0.001, 0.001)),
+        ),
+      ),
+    )
+  let robot = @urdf.Robot::new("dual-geom-bot").add_link(link)
+  let xml = robot.to_mjcf_string()
+  assert_true(
+    xml.contains(
+      "<mesh name=\"chassis_stl\" file=\"chassis.stl\" scale=\"0.001 0.001 0.001\"/>",
+    ),
+  )
+  assert_true(xml.contains("type=\"box\" size=\"0.1 0.05 0.025\""))
+  assert_true(xml.contains("group=\"3\""))
+  assert_true(xml.contains("type=\"mesh\" mesh=\"chassis_stl\""))
+  assert_true(xml.contains("contype=\"0\" conaffinity=\"0\" group=\"1\""))
+}
+
+///|
+test "mjcf forcerange uses absolute value for negative limits" {
+  let options = @urdf.MjcfOptions::new(actuators=[
+    @urdf.MjcfActuator::position(
+      joint="j",
+      kp=70.0,
+      kv=3.0,
+      ctrl_min=-1.0,
+      ctrl_max=1.0,
+      forcerange=-10.0,
+    ),
+    @urdf.MjcfActuator::velocity(
+      joint="wheel",
+      kv=2.0,
+      ctrl_min=-30.0,
+      ctrl_max=30.0,
+      forcerange=-5.0,
+    ),
+  ])
+  let xml = mjcf_demo_robot().to_mjcf_with_options(options)
+  assert_true(xml.contains("forcerange=\"-10 10\""))
+  assert_true(xml.contains("forcerange=\"-5 5\""))
+  assert_false(xml.contains("forcerange=\"--"))
 }

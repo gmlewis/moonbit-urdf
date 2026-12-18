@@ -82,6 +82,26 @@ test "invalid inertia triangle inequality fails links" {
 }
 
 ///|
+test "non-positive-definite inertia fails links" {
+  let text = valid_urdf().replace(
+    old="ixx=\"0.1\" ixy=\"0\" ixz=\"0\" iyy=\"0.1\" iyz=\"0\" izz=\"0.1\"",
+    new="ixx=\"1\" ixy=\"10\" ixz=\"0\" iyy=\"1\" iyz=\"0\" izz=\"1\"",
+  )
+  let result = validate_text_sync(text)
+  assert_false(find_check(result, "links").unwrap().ok)
+}
+
+///|
+test "non-finite mass fails links" {
+  let text = valid_urdf().replace(
+    old="<mass value=\"0.5\"/>",
+    new="<mass value=\"NaN\"/>",
+  )
+  let result = validate_text_sync(text)
+  assert_false(find_check(result, "links").unwrap().ok)
+}
+
+///|
 test "unknown joint parent fails joints" {
   let text = valid_urdf().replace(
     old="<parent link=\"base\"/>",

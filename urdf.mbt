@@ -134,18 +134,19 @@
 ///
 /// ## Diagnostics
 ///
-/// `Robot::diagnostics()` reports topological errors (missing links, multiple
-/// parents, cycles, disconnected graphs) and physical warnings (zero joint
-/// axes, missing limits, non-positive mass, non-physical inertia). Each
-/// `Diagnostic` carries a `Severity` (`Info`, `Warning`, `Error`), and
-/// `Robot::has_errors()` reports whether checked export would refuse the model.
+/// `Robot::diagnostics()` reports structural and kinematic errors (missing
+/// links, multiple parents, cycles, disconnected graphs, zero joint axes,
+/// missing or invalid limits, invalid geometry) and physical warnings
+/// (non-positive mass, non-physical inertia). Each `Diagnostic` carries a
+/// `Severity` (`Info`, `Warning`, `Error`), and `Robot::has_errors()` reports
+/// whether checked export would refuse the model.
 ///
 /// ## ROS 2 bundles
 ///
 /// `UrdfBundle::new(package_name, robot)` collects mesh assets
 /// (`add_mesh_text`, `add_mesh_bytes`), generates `package.xml` with
-/// `package_xml(...)`, and writes the complete package with
-/// `write_to_dir(path, checked=true)`.
+/// `package_xml(...)` and `CMakeLists.txt` with `cmake_lists()`, and writes
+/// the complete package with `write_to_dir(path, checked=true)`.
 ///
 /// ## Module map
 ///
@@ -165,9 +166,9 @@
 /// ## Tooling
 ///
 /// ```bash
-/// ./test-all.sh                                   # moon fmt, moon info, moon test
-/// python3 scripts/validate_urdf.py robot.urdf     # structural/physics checks
-/// python3 scripts/validate_urdf.py --check-meshes robot.urdf
+/// ./test-all.sh                                       # moon fmt, moon info, moon test
+/// moon run scripts/validate-urdf -- robot.urdf        # structural/physics checks
+/// moon run scripts/validate-urdf -- --check-meshes robot.urdf
 /// ```
 
 ///|

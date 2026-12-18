@@ -122,8 +122,14 @@ pub fn MjcfOptions::new(
 }
 
 ///|
+priv struct MjcfMeshAsset {
+  file : String
+  scale : Vec3?
+}
+
+///|
 priv struct MjcfAssets {
-  meshes : Map[String, String]
+  meshes : Map[String, MjcfMeshAsset]
   materials : Map[String, String]
 }
 
@@ -179,7 +185,7 @@ fn mjcf_name(name : String) -> String {
 }
 
 ///|
-fn mjcf_sorted_keys(map : Map[String, String]) -> Array[String] {
+fn[V] mjcf_sorted_keys(map : Map[String, V]) -> Array[String] {
   let keys : Array[String] = []
   for key, _ in map {
     keys.push(key)
@@ -196,6 +202,23 @@ fn mjcf_sorted_keys(map : Map[String, String]) -> Array[String] {
 
   //
   keys
+}
+
+///|
+fn mjcf_record_mesh(
+  meshes : Map[String, MjcfMeshAsset],
+  path : String,
+  scale : Vec3?,
+) -> Unit {
+  let name = mjcf_mesh_name(path)
+  let file = mjcf_basename(path)
+  match meshes.get(name) {
+    Some(existing) =>
+      if existing.scale is None && scale is Some(_) {
+        meshes.set(name, { file, scale, })
+      }
+    None => meshes.set(name, { file, scale, })
+  }
 }
 
 ///|
@@ -222,34 +245,18 @@ fn mjcf_collect_assets(robot : Robot) -> MjcfAssets {
         None => ()
       }
     }
-    // Only the geoms that are actually emitted contribute mesh assets:
-    // collisions take precedence over visuals, matching `mjcf_write_body`.
-    if link.collisions.length() > 0 {
-      for collision in link.collisions {
-        match collision.geometry {
-          Mesh(path, _) =>
-            assets.meshes.set(mjcf_mesh_name(path), mjcf_basename(path))
-          _ => ()
-        }
+    // Collect mesh assets from both collisions and visuals because both are
+    // emitted when present (collisions in group 3, visuals in group 1).
+    for collision in link.collisions {
+      match collision.geometry {
+        Mesh(path, scale) => mjcf_record_mesh(assets.meshes, path, scale)
+        _ => ()
       }
-    } else {
-      for visual in link.visuals {
-        match visual.geometry {
-          Mesh(path, _) =>
-            assets.meshes.set(mjcf_mesh_name(path), mjcf_basename(path))
-          _ => ()
-        }
-        match visual.material {
-          Some(material) =>
-            match material.color {
-              Some(color) =>
-                if !assets.materials.contains(material.name) {
-                  assets.materials.set(material.name, fmt_rgba(color))
-                }
-              None => ()
-            }
-          None => ()
-        }
+    }
+    for visual in link.visuals {
+      match visual.geometry {
+        Mesh(path, scale) => mjcf_record_mesh(assets.meshes, path, scale)
+        _ => ()
       }
     }
   }
@@ -611,8 +618,7 @@ fn mjcf_write_geom(
   geometry : Geometry,
   material : Material?,
   assets : MjcfAssets,
-  link_name : String,
-  part_name : String,
+  contact_attrs : String,
   level : Int32,
 ) -> Unit {
   pad(sb, level)
@@ -653,7 +659,7 @@ fn mjcf_write_geom(
       }
     None => ()
   }
-  sb.write_string(mjcf_contact_attrs(link_name, part_name))
+  sb.write_string(contact_attrs)
 
   //
   sb.write_string("/>\n")
@@ -720,6 +726,7 @@ fn mjcf_write_body(
   }
   // MuJoCo requires unique geom names; link name + ordinal is unique across
   // the model even when a STEP component repeats a layer name.
+  let has_both = link.collisions.length() > 0 && link.visuals.length() > 0
   let mut geom_index = 0
   if link.collisions.length() > 0 {
     for collision in link.collisions {
@@ -739,6 +746,11 @@ fn mjcf_write_body(
             fallback_material
           }
       }
+      let contact_attrs = if has_both {
+        mjcf_contact_attrs(link.name, part_name) + " group=\"3\""
+      } else {
+        mjcf_contact_attrs(link.name, part_name)
+      }
       mjcf_write_geom(
         sb,
         link.name + "_geom_" + geom_index.to_string(),
@@ -746,11 +758,26 @@ fn mjcf_write_body(
         collision.geometry,
         mat,
         assets,
-        link.name,
-        part_name,
+        contact_attrs,
         level + 1,
       )
       geom_index = geom_index + 1
+    }
+    if has_both {
+      let mut visual_index = 0
+      for visual in link.visuals {
+        mjcf_write_geom(
+          sb,
+          link.name + "_visual_" + visual_index.to_string(),
+          visual.origin,
+          visual.geometry,
+          visual.material,
+          assets,
+          " contype=\"0\" conaffinity=\"0\" group=\"1\"",
+          level + 1,
+        )
+        visual_index = visual_index + 1
+      }
     }
   } else {
     for visual in link.visuals {
@@ -761,8 +788,7 @@ fn mjcf_write_body(
         visual.geometry,
         visual.material,
         assets,
-        link.name,
-        link.name,
+        mjcf_contact_attrs(link.name, link.name),
         level + 1,
       )
       geom_index = geom_index + 1
@@ -829,8 +855,10 @@ fn mjcf_write_body(
 ///|
 fn mjcf_forcerange(value : Double?) -> String {
   match value {
-    Some(limit) =>
-      " forcerange=\"-" + fmt_num(limit) + " " + fmt_num(limit) + "\""
+    Some(limit) => {
+      let mag = limit.abs()
+      " forcerange=\"-" + fmt_num(mag) + " " + fmt_num(mag) + "\""
+    }
     None => ""
   }
 }
@@ -1020,13 +1048,23 @@ pub fn Robot::to_mjcf_with_options(
     }
     for name in mesh_names {
       pad(sb, 2)
-      sb.write_string(
-        "<mesh name=\"" +
-        xml_escape(name) +
-        "\" file=\"" +
-        xml_escape(assets.meshes.get(name).unwrap_or("")) +
-        "\"/>\n",
-      )
+      match assets.meshes.get(name) {
+        Some(mesh) => {
+          sb.write_string(
+            "<mesh name=\"" +
+            xml_escape(name) +
+            "\" file=\"" +
+            xml_escape(mesh.file) +
+            "\"",
+          )
+          match mesh.scale {
+            Some(scale) => sb.write_string(" scale=\"" + fmt_vec3(scale) + "\"")
+            None => ()
+          }
+          sb.write_string("/>\n")
+        }
+        None => ()
+      }
     }
     pad(sb, 1)
     sb.write_string("</asset>\n")
@@ -1191,10 +1229,11 @@ pub fn Robot::to_mjcf_with_options(
 ///|
 /// Converts the robot to MuJoCo MJCF XML with the legacy defaults.
 ///
-/// The root link is floating (`<freejoint/>`), collisions are used as geoms
-/// when present (visuals otherwise), and every `LoopConstraint` becomes a
-/// native `<equality><connect>` between two site frames (`site1`/`site2`)
-/// placed at the constraint anchors.
+/// The root link is floating (`<freejoint/>`). When a link has both collisions
+/// and visuals, collision geoms are emitted in group 3 and non-colliding visual
+/// geoms in group 1; links with only one kind emit those geoms directly. Every
+/// `LoopConstraint` becomes a native `<equality><connect>` between two site
+/// frames (`site1`/`site2`) placed at the constraint anchors.
 pub fn Robot::to_mjcf_string(
   self : Robot,
   mesh_dir~ : String = "meshes",

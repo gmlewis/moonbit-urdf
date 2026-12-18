@@ -225,3 +225,180 @@ test "severity helpers and checked output" {
   let invalid = @urdf.Robot::new("r")
   assert_true(invalid.has_errors())
 }
+
+///|
+test "non-positive-definite inertia is caught" {
+  let robot = @urdf.Robot::new("r")
+    .add_link(
+      @urdf.Link::new("bad_offdiag").with_inertial(
+        @urdf.Inertial::new(
+          1.0,
+          @urdf.Inertia::new(ixx=1.0, iyy=1.0, izz=1.0, ixy=10.0),
+        ),
+      ),
+    )
+    .add_link(
+      @urdf.Link::new("bad_principal_tri").with_inertial(
+        @urdf.Inertial::new(
+          1.0,
+          @urdf.Inertia::new(ixx=1.0, iyy=1.0, izz=1.0, ixy=0.9),
+        ),
+      ),
+    )
+  let ds = robot.diagnostics()
+  assert_true(
+    ds.any(fn(d) {
+      match d {
+        @urdf.Diagnostic::NonPhysicalInertia(link, _) => link == "bad_offdiag"
+        _ => false
+      }
+    }),
+  )
+  assert_true(
+    ds.any(fn(d) {
+      match d {
+        @urdf.Diagnostic::NonPhysicalInertia(link, _) =>
+          link == "bad_principal_tri"
+        _ => false
+      }
+    }),
+  )
+}
+
+///|
+test "NaN and Inf values are caught in mass, inertia, geometry, and limits" {
+  let nan = 0.0 / 0.0
+  let inf = 1.0 / 0.0
+  let robot = @urdf.Robot::new("r")
+    .add_link(
+      @urdf.Link::new("nan_mass").with_inertial(
+        @urdf.Inertial::new(nan, @urdf.Inertia::diagonal(1.0, 1.0, 1.0)),
+      ),
+    )
+    .add_link(
+      @urdf.Link::new("inf_mass").with_inertial(
+        @urdf.Inertial::new(inf, @urdf.Inertia::diagonal(1.0, 1.0, 1.0)),
+      ),
+    )
+    .add_link(
+      @urdf.Link::new("nan_inertia").with_inertial(
+        @urdf.Inertial::new(1.0, @urdf.Inertia::diagonal(nan, 1.0, 1.0)),
+      ),
+    )
+    .add_link(
+      @urdf.Link::new("inf_inertia").with_inertial(
+        @urdf.Inertial::new(
+          1.0,
+          @urdf.Inertia::new(ixx=1.0, iyy=1.0, izz=1.0, ixy=inf),
+        ),
+      ),
+    )
+    .add_link(
+      @urdf.Link::new("nan_box").add_visual(
+        @urdf.Visual::new(@urdf.Geometry::box(nan, 1.0, 1.0)),
+      ),
+    )
+    .add_link(
+      @urdf.Link::new("inf_cyl").add_visual(
+        @urdf.Visual::new(@urdf.Geometry::cylinder(inf, 1.0)),
+      ),
+    )
+    .add_link(
+      @urdf.Link::new("nan_sphere").add_visual(
+        @urdf.Visual::new(@urdf.Geometry::sphere(nan)),
+      ),
+    )
+    .add_link(
+      @urdf.Link::new("nan_mesh_scale").add_visual(
+        @urdf.Visual::new(
+          @urdf.Geometry::mesh("a.stl", scale=Some((nan, 1.0, 1.0))),
+        ),
+      ),
+    )
+    .add_joint(
+      @urdf.Joint::revolute(
+        "nan_limit",
+        parent="nan_mass",
+        child="inf_mass",
+        limit=@urdf.JointLimit::new(
+          lower=Some(nan),
+          upper=Some(1.0),
+          effort=inf,
+          velocity=nan,
+        ),
+      ),
+    )
+  let ds = robot.diagnostics()
+  assert_true(
+    ds.any(fn(d) {
+      match d {
+        @urdf.Diagnostic::NonPositiveMass(link, _) => link == "nan_mass"
+        _ => false
+      }
+    }),
+  )
+  assert_true(
+    ds.any(fn(d) {
+      match d {
+        @urdf.Diagnostic::NonPositiveMass(link, _) => link == "inf_mass"
+        _ => false
+      }
+    }),
+  )
+  assert_true(
+    ds.any(fn(d) {
+      match d {
+        @urdf.Diagnostic::NonPhysicalInertia(link, _) => link == "nan_inertia"
+        _ => false
+      }
+    }),
+  )
+  assert_true(
+    ds.any(fn(d) {
+      match d {
+        @urdf.Diagnostic::NonPhysicalInertia(link, _) => link == "inf_inertia"
+        _ => false
+      }
+    }),
+  )
+  assert_true(
+    ds.any(fn(d) {
+      match d {
+        @urdf.Diagnostic::InvalidGeometry(link, _) => link == "nan_box"
+        _ => false
+      }
+    }),
+  )
+  assert_true(
+    ds.any(fn(d) {
+      match d {
+        @urdf.Diagnostic::InvalidGeometry(link, _) => link == "inf_cyl"
+        _ => false
+      }
+    }),
+  )
+  assert_true(
+    ds.any(fn(d) {
+      match d {
+        @urdf.Diagnostic::InvalidGeometry(link, _) => link == "nan_sphere"
+        _ => false
+      }
+    }),
+  )
+  assert_true(
+    ds.any(fn(d) {
+      match d {
+        @urdf.Diagnostic::InvalidGeometry(link, _) => link == "nan_mesh_scale"
+        _ => false
+      }
+    }),
+  )
+  assert_true(
+    ds.any(fn(d) {
+      match d {
+        @urdf.Diagnostic::InvalidJointLimit(joint, _) => joint == "nan_limit"
+        _ => false
+      }
+    }),
+  )
+}

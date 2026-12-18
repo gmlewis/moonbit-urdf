@@ -589,6 +589,7 @@ pub(all) struct UrdfBundle {
 }
 pub fn UrdfBundle::add_mesh_bytes(Self, String, Bytes) -> Self
 pub fn UrdfBundle::add_mesh_text(Self, String, String) -> Self
+pub fn UrdfBundle::cmake_lists(Self) -> String
 pub fn UrdfBundle::new(String, Robot) -> Self
 pub fn UrdfBundle::package_xml(Self, version? : String, description? : String, maintainer? : String, email? : String, license? : String) -> String
 pub fn UrdfBundle::with_mjcf_options(Self, MjcfOptions) -> Self

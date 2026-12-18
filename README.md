@@ -140,9 +140,9 @@ ROS package bundles. Mates live in `gmlewis/step/components/common`, which
 ## Validation
 
 ```bash
-./test-all.sh                                   # moon fmt, moon info, moon test
-python3 scripts/validate_urdf_test.py           # validator self-tests
-python3 scripts/validate_urdf.py robot.urdf     # structural/physics checks
+./test-all.sh                                       # moon fmt, moon info, moon test
+moon test -p gmlewis/urdf/scripts/validate-urdf     # validator self-tests
+moon run scripts/validate-urdf -- robot.urdf        # structural/physics checks
 ```
 
 `Robot::diagnostics()` reports topological errors (missing links, multiple

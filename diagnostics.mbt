@@ -105,47 +105,100 @@ pub fn Diagnostic::message(self : Diagnostic) -> String {
 }
 
 ///|
+fn is_finite(v : Double) -> Bool {
+  !v.is_nan() && !v.is_inf()
+}
+
+///|
 fn geometry_problem(geometry : Geometry) -> String? {
   match geometry {
     Box((sx, sy, sz)) =>
-      if sx <= 0.0 || sy <= 0.0 || sz <= 0.0 {
-        Some("box dimensions must be positive")
+      if !is_finite(sx) ||
+        !is_finite(sy) ||
+        !is_finite(sz) ||
+        sx <= 0.0 ||
+        sy <= 0.0 ||
+        sz <= 0.0 {
+        Some("box dimensions must be finite and positive")
       } else {
         None
       }
     Cylinder(radius, length) =>
-      if radius <= 0.0 || length <= 0.0 {
-        Some("cylinder radius and length must be positive")
+      if !is_finite(radius) ||
+        !is_finite(length) ||
+        radius <= 0.0 ||
+        length <= 0.0 {
+        Some("cylinder radius and length must be finite and positive")
       } else {
         None
       }
     Sphere(radius) =>
-      if radius <= 0.0 {
-        Some("sphere radius must be positive")
+      if !is_finite(radius) || radius <= 0.0 {
+        Some("sphere radius must be finite and positive")
       } else {
         None
       }
-    Mesh(filename, _) =>
+    Mesh(filename, scale) =>
       if filename == "" {
         Some("mesh filename must not be empty")
       } else {
-        None
+        match scale {
+          Some((sx, sy, sz)) =>
+            if !is_finite(sx) || !is_finite(sy) || !is_finite(sz) {
+              Some("mesh scale must be finite")
+            } else {
+              None
+            }
+          None => None
+        }
       }
   }
 }
 
 ///|
 fn inertia_problem(inertia : Inertia) -> String? {
-  if inertia.ixx <= 0.0 || inertia.iyy <= 0.0 || inertia.izz <= 0.0 {
+  let ixx = inertia.ixx
+  let iyy = inertia.iyy
+  let izz = inertia.izz
+  let ixy = inertia.ixy
+  let ixz = inertia.ixz
+  let iyz = inertia.iyz
+  if !is_finite(ixx) ||
+    !is_finite(iyy) ||
+    !is_finite(izz) ||
+    !is_finite(ixy) ||
+    !is_finite(ixz) ||
+    !is_finite(iyz) {
+    return Some("inertia components must be finite")
+  }
+  if ixx <= 0.0 || iyy <= 0.0 || izz <= 0.0 {
     return Some("principal moments must be positive")
   }
-  if inertia.ixx + inertia.iyy < inertia.izz - 1.0e-12 {
+  // Full 3x3 symmetric positive-definiteness via Sylvester's criterion.
+  let m2 = ixx * iyy - ixy * ixy
+  let det = ixx * (iyy * izz - iyz * iyz) -
+    ixy * (ixy * izz - iyz * ixz) +
+    ixz * (ixy * iyz - iyy * ixz)
+  if m2 <= 0.0 || det <= 0.0 {
+    return Some("inertia tensor is not positive definite")
+  }
+  // Principal triangle inequality: lambda_i + lambda_j >= lambda_k holds iff
+  // M = (tr(I)/2)*I_3 - I is positive semidefinite.
+  let half_trace = 0.5 * (ixx + iyy + izz)
+  let mxx = half_trace - ixx
+  let myy = half_trace - iyy
+  let mzz = half_trace - izz
+  let tol = 1.0e-12
+  if mxx < -tol || myy < -tol || mzz < -tol {
     return Some("principal triangle inequality violated")
   }
-  if inertia.ixx + inertia.izz < inertia.iyy - 1.0e-12 {
-    return Some("principal triangle inequality violated")
-  }
-  if inertia.iyy + inertia.izz < inertia.ixx - 1.0e-12 {
+  let m_xy = mxx * myy - ixy * ixy
+  let m_xz = mxx * mzz - ixz * ixz
+  let m_yz = myy * mzz - iyz * iyz
+  let m_det = mxx * (myy * mzz - iyz * iyz) -
+    ixy * (ixy * mzz + iyz * ixz) -
+    ixz * (ixy * iyz + myy * ixz)
+  if m_xy < -tol || m_xz < -tol || m_yz < -tol || m_det < -tol {
     return Some("principal triangle inequality violated")
   }
 
@@ -268,7 +321,10 @@ pub fn Robot::diagnostics(self : Robot) -> Array[Diagnostic] {
     )
     match joint.joint_type {
       Revolute | Continuous | Prismatic | Planar =>
-        if v3_len(joint.axis) < 1.0e-12 {
+        if !is_finite(joint.axis.0) ||
+          !is_finite(joint.axis.1) ||
+          !is_finite(joint.axis.2) ||
+          v3_len(joint.axis) < 1.0e-12 {
           out.push(ZeroJointAxis(joint.name))
         }
       _ => ()
@@ -278,19 +334,43 @@ pub fn Robot::diagnostics(self : Robot) -> Array[Diagnostic] {
         match joint.limit {
           None => out.push(MissingJointLimit(joint.name))
           Some(limit) => {
-            if limit.effort < 0.0 {
+            if !is_finite(limit.effort) || limit.effort < 0.0 {
               out.push(
-                InvalidJointLimit(joint.name, "effort must be non-negative"),
+                InvalidJointLimit(
+                  joint.name,
+                  "effort must be finite and non-negative",
+                ),
               )
             }
-            if limit.velocity < 0.0 {
+            if !is_finite(limit.velocity) || limit.velocity < 0.0 {
               out.push(
-                InvalidJointLimit(joint.name, "velocity must be non-negative"),
+                InvalidJointLimit(
+                  joint.name,
+                  "velocity must be finite and non-negative",
+                ),
               )
+            }
+            match limit.lower {
+              Some(lower) =>
+                if !is_finite(lower) {
+                  out.push(
+                    InvalidJointLimit(joint.name, "lower bound must be finite"),
+                  )
+                }
+              None => ()
+            }
+            match limit.upper {
+              Some(upper) =>
+                if !is_finite(upper) {
+                  out.push(
+                    InvalidJointLimit(joint.name, "upper bound must be finite"),
+                  )
+                }
+              None => ()
             }
             match (limit.lower, limit.upper) {
               (Some(lower), Some(upper)) =>
-                if lower > upper {
+                if is_finite(lower) && is_finite(upper) && lower > upper {
                   out.push(InvalidJointLimit(joint.name, "lower exceeds upper"))
                 }
               _ => ()
@@ -299,14 +379,39 @@ pub fn Robot::diagnostics(self : Robot) -> Array[Diagnostic] {
         }
       _ =>
         match joint.limit {
-          Some(limit) =>
+          Some(limit) => {
+            if !is_finite(limit.effort) {
+              out.push(InvalidJointLimit(joint.name, "effort must be finite"))
+            }
+            if !is_finite(limit.velocity) {
+              out.push(InvalidJointLimit(joint.name, "velocity must be finite"))
+            }
+            match limit.lower {
+              Some(lower) =>
+                if !is_finite(lower) {
+                  out.push(
+                    InvalidJointLimit(joint.name, "lower bound must be finite"),
+                  )
+                }
+              None => ()
+            }
+            match limit.upper {
+              Some(upper) =>
+                if !is_finite(upper) {
+                  out.push(
+                    InvalidJointLimit(joint.name, "upper bound must be finite"),
+                  )
+                }
+              None => ()
+            }
             match (limit.lower, limit.upper) {
               (Some(lower), Some(upper)) =>
-                if lower > upper {
+                if is_finite(lower) && is_finite(upper) && lower > upper {
                   out.push(InvalidJointLimit(joint.name, "lower exceeds upper"))
                 }
               _ => ()
             }
+          }
           None => ()
         }
     }
@@ -438,7 +543,7 @@ pub fn Robot::diagnostics(self : Robot) -> Array[Diagnostic] {
     }
     match link.inertial {
       Some(inertial) => {
-        if inertial.mass <= 0.0 {
+        if !is_finite(inertial.mass) || inertial.mass <= 0.0 {
           out.push(NonPositiveMass(link.name, inertial.mass))
         }
         match inertia_problem(inertial.inertia) {
