@@ -173,6 +173,24 @@ fn mjcf_mesh_name(path : String) -> String {
 }
 
 ///|
+/// Returns true when MuJoCo has a built-in mesh decoder for `path`.
+fn mjcf_mesh_supported(path : String) -> Bool {
+  let lower = path.to_lower()
+  lower.ends_with(".stl") ||
+  lower.ends_with(".obj") ||
+  lower.ends_with(".msh") ||
+  lower.ends_with(".gmsh")
+}
+
+///|
+fn mjcf_geometry_supported(geometry : Geometry) -> Bool {
+  match geometry {
+    Mesh(path, _) => mjcf_mesh_supported(path)
+    _ => true
+  }
+}
+
+///|
 fn mjcf_name(name : String) -> String {
   name
   .replace_all(old="/", new="_")
@@ -248,15 +266,19 @@ fn mjcf_collect_assets(robot : Robot) -> MjcfAssets {
     // Collect mesh assets from both collisions and visuals because both are
     // emitted when present (collisions in group 3, visuals in group 1).
     for collision in link.collisions {
-      match collision.geometry {
-        Mesh(path, scale) => mjcf_record_mesh(assets.meshes, path, scale)
-        _ => ()
+      if mjcf_geometry_supported(collision.geometry) {
+        match collision.geometry {
+          Mesh(path, scale) => mjcf_record_mesh(assets.meshes, path, scale)
+          _ => ()
+        }
       }
     }
     for visual in link.visuals {
-      match visual.geometry {
-        Mesh(path, scale) => mjcf_record_mesh(assets.meshes, path, scale)
-        _ => ()
+      if mjcf_geometry_supported(visual.geometry) {
+        match visual.geometry {
+          Mesh(path, scale) => mjcf_record_mesh(assets.meshes, path, scale)
+          _ => ()
+        }
       }
     }
   }
@@ -726,10 +748,22 @@ fn mjcf_write_body(
   }
   // MuJoCo requires unique geom names; link name + ordinal is unique across
   // the model even when a STEP component repeats a layer name.
-  let has_both = link.collisions.length() > 0 && link.visuals.length() > 0
+  let mut has_visual = false
+
+  //
+  // 1. Only emit visuals whose mesh format MuJoCo can decode.
+  for visual in link.visuals {
+    if mjcf_geometry_supported(visual.geometry) {
+      has_visual = true
+    }
+  }
+  let has_both = link.collisions.length() > 0 && has_visual
   let mut geom_index = 0
   if link.collisions.length() > 0 {
     for collision in link.collisions {
+      if !mjcf_geometry_supported(collision.geometry) {
+        continue
+      }
       let part_name = match collision.name {
         Some(value) => value
         None => link.name
@@ -766,6 +800,9 @@ fn mjcf_write_body(
     if has_both {
       let mut visual_index = 0
       for visual in link.visuals {
+        if !mjcf_geometry_supported(visual.geometry) {
+          continue
+        }
         mjcf_write_geom(
           sb,
           link.name + "_visual_" + visual_index.to_string(),
@@ -781,6 +818,9 @@ fn mjcf_write_body(
     }
   } else {
     for visual in link.visuals {
+      if !mjcf_geometry_supported(visual.geometry) {
+        continue
+      }
       mjcf_write_geom(
         sb,
         link.name + "_geom_" + geom_index.to_string(),

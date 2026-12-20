@@ -78,15 +78,12 @@ async test "writes a full bundle that passes the Python validator" {
   assert_true(@fs.exists(mjcf_path))
   let mjcf_text = @fs.read_file(mjcf_path).text()
   assert_true(mjcf_text.contains("<mujoco model=\"bundle_bot\">"))
-  // When a link has both collisions and visuals, both are emitted: collision
-  // geoms in group 3 and non-colliding visual geoms in group 1.
+  // When a link has both collisions and unsupported visual formats such as
+  // glTF, only the collision geom is emitted; MuJoCo cannot decode glTF.
   assert_true(mjcf_text.contains("<geom name=\"base_geom_0\" type=\"box\""))
-  assert_true(mjcf_text.contains("group=\"3\""))
-  assert_true(
-    mjcf_text.contains("<mesh name=\"part_gltf\" file=\"part.gltf\"/>"),
-  )
-  assert_true(mjcf_text.contains("type=\"mesh\" mesh=\"part_gltf\""))
-  assert_true(mjcf_text.contains("contype=\"0\" conaffinity=\"0\" group=\"1\""))
+  assert_false(mjcf_text.contains("group=\"3\""))
+  assert_false(mjcf_text.contains("part.gltf"))
+  assert_false(mjcf_text.contains("type=\"mesh\""))
   let package_xml = @fs.read_file(dir + "/package.xml").text()
   assert_true(package_xml.contains("<name>galileo_quadruped</name>"))
   let urdf_text = @fs.read_file(urdf_path).text()
