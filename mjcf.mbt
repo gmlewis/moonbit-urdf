@@ -176,10 +176,10 @@ fn mjcf_mesh_name(path : String) -> String {
 /// Returns true when MuJoCo has a built-in mesh decoder for `path`.
 fn mjcf_mesh_supported(path : String) -> Bool {
   let lower = path.to_lower()
-  lower.ends_with(".stl") ||
-  lower.ends_with(".obj") ||
-  lower.ends_with(".msh") ||
-  lower.ends_with(".gmsh")
+  lower.has_suffix(".stl") ||
+  lower.has_suffix(".obj") ||
+  lower.has_suffix(".msh") ||
+  lower.has_suffix(".gmsh")
 }
 
 ///|

@@ -1,6 +1,6 @@
 name = "gmlewis/urdf"
 
-version = "0.2.57"
+version = "0.2.58"
 
 import {
   "gmlewis/step@0.2.58",
