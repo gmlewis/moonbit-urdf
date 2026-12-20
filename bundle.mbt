@@ -25,15 +25,18 @@ pub(all) struct UrdfBundle {
   meshes : Array[MeshAsset]
   /// Simulation options for `mjcf/<robot>.xml`; `None` uses legacy defaults.
   mjcf_options : MjcfOptions?
+  /// Optional serialized `motions.json` payload written at the bundle root.
+  motions_json : String?
 }
 
 ///|
 /// Creates an empty bundle for `robot` under `package_name`. The mesh list
-/// starts empty and `mjcf_options` is `None` (legacy MJCF defaults); add
-/// meshes with `add_mesh_bytes`/`add_mesh_text` and set MJCF options with
-/// `with_mjcf_options`.
+/// starts empty, `mjcf_options` is `None` (legacy MJCF defaults), and
+/// `motions_json` is `None`; add meshes with `add_mesh_bytes`/`add_mesh_text`,
+/// set MJCF options with `with_mjcf_options`, and attach motions with
+/// `with_motions`.
 pub fn UrdfBundle::new(package_name : String, robot : Robot) -> UrdfBundle {
-  { package_name, robot, meshes: [], mjcf_options: None, }
+  { package_name, robot, meshes: [], mjcf_options: None, motions_json: None, }
 }
 
 ///|
@@ -43,6 +46,20 @@ pub fn UrdfBundle::with_mjcf_options(
   options : MjcfOptions,
 ) -> UrdfBundle {
   { ..self, mjcf_options: Some(options), }
+}
+
+///|
+/// Returns a copy of the bundle with serialized `motions.json` content
+/// attached for export at the bundle root.
+pub fn UrdfBundle::with_motions(self : UrdfBundle, json : String) -> UrdfBundle {
+  { ..self, motions_json: Some(json), }
+}
+
+///|
+/// Returns the attached `motions.json` content, or `None` if no motions were
+/// attached.
+pub fn UrdfBundle::motions_json(self : UrdfBundle) -> String? {
+  self.motions_json
 }
 
 ///|
@@ -137,9 +154,65 @@ fn dir_of(path : String) -> String {
 }
 
 ///|
+fn UrdfBundle::render_mjcf(self : UrdfBundle) -> String {
+  match self.mjcf_options {
+    Some(options) => {
+      let effective = if options.mesh_dir == "meshes" {
+        { ..options, mesh_dir: "../meshes", }
+      } else {
+        options
+      }
+      self.robot.to_mjcf_with_options(effective)
+    }
+    None => self.robot.to_mjcf_string(mesh_dir="../meshes")
+  }
+}
+
+///|
+/// Returns all files in the bundle as `(relative_path, bytes)` pairs without
+/// touching the filesystem.
+///
+/// Includes `urdf/<robot>.urdf`, `mjcf/<robot>.xml`, `package.xml`,
+/// `CMakeLists.txt`, optional `motions.json` when attached via `with_motions`,
+/// and every mesh asset.
+pub fn UrdfBundle::files(
+  self : UrdfBundle,
+  checked~ : Bool = true,
+) -> Array[(String, Bytes)] {
+  let urdf_text = if checked {
+    self.robot.to_urdf_file_checked()
+  } else {
+    self.robot.to_urdf_xml()
+  }
+  let out : Array[(String, Bytes)] = [
+    ("urdf/" + self.robot.name + ".urdf", @encoding/utf8.encode(urdf_text)),
+    (
+      "mjcf/" + self.robot.name + ".xml",
+      @encoding/utf8.encode(self.render_mjcf()),
+    ),
+    ("package.xml", @encoding/utf8.encode(self.package_xml())),
+    ("CMakeLists.txt", @encoding/utf8.encode(self.cmake_lists())),
+  ]
+
+  //
+  match self.motions_json {
+    Some(content) => out.push(("motions.json", @encoding/utf8.encode(content)))
+    None => ()
+  }
+
+  //
+  for mesh in self.meshes {
+    out.push((mesh.rel_path, mesh.bytes))
+  }
+
+  //
+  out
+}
+
+///|
 /// Writes `package.xml`, `CMakeLists.txt`, `urdf/<robot>.urdf`,
-/// `mjcf/<robot>.xml`, and every mesh asset to `out_dir`, creating parent
-/// directories as needed.
+/// `mjcf/<robot>.xml`, optional `motions.json`, and every mesh asset to
+/// `out_dir`, creating parent directories as needed.
 pub async fn UrdfBundle::write_to_dir(
   self : UrdfBundle,
   out_dir : String,
@@ -157,24 +230,17 @@ pub async fn UrdfBundle::write_to_dir(
   let mjcf_dir = out_dir + "/mjcf"
   @fs.mkdir(mjcf_dir, recursive=true, allow_exist=true)
   let mjcf_path = mjcf_dir + "/" + self.robot.name + ".xml"
-  let mjcf = match self.mjcf_options {
-    Some(options) => {
-      let effective = if options.mesh_dir == "meshes" {
-        { ..options, mesh_dir: "../meshes", }
-      } else {
-        options
-      }
-      self.robot.to_mjcf_with_options(effective)
-    }
-    None => self.robot.to_mjcf_string(mesh_dir="../meshes")
-  }
-  write_text_file(mjcf, Some(mjcf_path))
+  write_text_file(self.render_mjcf(), Some(mjcf_path))
 
-  // Write package.xml and CMakeLists.txt.
+  // Write package.xml, CMakeLists.txt, and optional motions.json.
   let package_path = out_dir + "/package.xml"
   write_text_file(self.package_xml(), Some(package_path))
   let cmake_path = out_dir + "/CMakeLists.txt"
   write_text_file(self.cmake_lists(), Some(cmake_path))
+  match self.motions_json {
+    Some(content) => write_text_file(content, Some(out_dir + "/motions.json"))
+    None => ()
+  }
 
   // Write mesh assets.
   for mesh in self.meshes {

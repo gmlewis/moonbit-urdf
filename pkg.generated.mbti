@@ -419,8 +419,11 @@ pub(all) struct MjcfOptions {
   default_damping : Double
   default_armature : Double
   exclude_adjacent_contacts : Bool
+  keyframes : Map[String, Map[String, Double]]
 }
-pub fn MjcfOptions::new(mesh_dir? : String, include_floor? : Bool, root_z_m? : Double?, home_qpos? : Map[String, Double], actuators? : Array[MjcfActuator], freeze_joints? : Array[String], default_damping? : Double, default_armature? : Double, exclude_adjacent_contacts? : Bool) -> Self
+pub fn MjcfOptions::new(mesh_dir? : String, include_floor? : Bool, root_z_m? : Double?, home_qpos? : Map[String, Double], actuators? : Array[MjcfActuator], freeze_joints? : Array[String], default_damping? : Double, default_armature? : Double, exclude_adjacent_contacts? : Bool, keyframes? : Map[String, Map[String, Double]]) -> Self
+pub fn MjcfOptions::with_keyframe(Self, String, Map[String, Double]) -> Self
+pub fn MjcfOptions::with_motion_keyframes(Self, Array[@common.MotionClip]) -> Self
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Origin {
@@ -502,14 +505,17 @@ pub fn Robot::attach_prismatic(Self, parent~ : String, joint_name~ : String, Lin
 pub fn Robot::attach_revolute(Self, parent~ : String, joint_name~ : String, Link, limit~ : JointLimit, origin? : Origin, axis? : (Double, Double, Double), dynamics? : JointDynamics, mimic? : JointMimic, reduction? : Double) -> Self
 pub fn Robot::diagnostics(Self) -> Array[Diagnostic]
 pub fn Robot::equal(Self, Self) -> Bool
+pub fn Robot::evaluate_motion(Self, @common.MotionClip, reversed? : Bool) -> Array[(Double, Map[String, Transform])]
 pub fn Robot::forward_kinematics(Self, joint_positions? : Map[String, Double]) -> Map[String, Transform]
 pub fn Robot::get_joint(Self, String) -> Joint?
 pub fn Robot::get_link(Self, String) -> Link?
 pub fn Robot::has_errors(Self) -> Bool
 pub fn Robot::link_world_origins(Self, joint_positions? : Map[String, Double]) -> Map[String, Origin]
+pub fn Robot::motion_to_part_clip(Self, @common.MotionClip, base_joint_positions? : Map[String, Double], link_target_prefixes? : Map[String, String], match_mode? : @common.MotionMatchMode) -> @common.MotionClip
 pub fn Robot::new(String, version? : String?, documentation? : String) -> Self
 pub fn Robot::not_equal(Self, Self) -> Bool
 pub fn Robot::root_link(Self) -> String?
+pub fn Robot::sample_motion_qpos(Self, @common.MotionClip, Array[String], reversed? : Bool) -> Array[(Double, Array[Double])]
 pub fn Robot::to_mjcf_string(Self, mesh_dir? : String, include_floor? : Bool) -> String
 pub fn Robot::to_mjcf_with_options(Self, MjcfOptions) -> String
 pub fn Robot::to_repr(Self) -> @debug.Repr
@@ -586,13 +592,17 @@ pub(all) struct UrdfBundle {
   robot : Robot
   meshes : Array[MeshAsset]
   mjcf_options : MjcfOptions?
+  motions_json : String?
 }
 pub fn UrdfBundle::add_mesh_bytes(Self, String, Bytes) -> Self
 pub fn UrdfBundle::add_mesh_text(Self, String, String) -> Self
 pub fn UrdfBundle::cmake_lists(Self) -> String
+pub fn UrdfBundle::files(Self, checked? : Bool) -> Array[(String, Bytes)]
+pub fn UrdfBundle::motions_json(Self) -> String?
 pub fn UrdfBundle::new(String, Robot) -> Self
 pub fn UrdfBundle::package_xml(Self, version? : String, description? : String, maintainer? : String, email? : String, license? : String) -> String
 pub fn UrdfBundle::with_mjcf_options(Self, MjcfOptions) -> Self
+pub fn UrdfBundle::with_motions(Self, String) -> Self
 pub async fn UrdfBundle::write_to_dir(Self, String, checked? : Bool) -> Unit
 
 #derive(Eq, @debug.Debug)
@@ -624,6 +634,18 @@ pub fn Visual::with_origin(Self, Origin) -> Self
 
 // Type aliases
 pub using @common {type MateConnector}
+
+pub using @common {type MotionClip}
+
+pub using @common {type MotionMatchMode}
+
+pub using @common {type MotionPartTransform}
+
+pub using @common {type MotionPivotMode}
+
+pub using @common {type MotionSample}
+
+pub using @common {type Quat}
 
 pub type Vec3 = (Double, Double, Double)
 

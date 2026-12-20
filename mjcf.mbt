@@ -89,13 +89,16 @@ pub(all) struct MjcfOptions {
   default_armature : Double
   /// Emit `<contact><exclude>` pairs for adjacent and loop-constrained bodies.
   exclude_adjacent_contacts : Bool
+  /// Additional named keyframes (keyframe name -> joint positions in radians or
+  /// meters), emitted in lexicographical order after `home`.
+  keyframes : Map[String, Map[String, Double]]
 }
 
 ///|
 /// Builds the options for `Robot::to_mjcf_with_options`. Loop-closure
 /// constraints from the robot are always emitted as `<equality><connect>`
 /// elements pairing two anchor sites, regardless of these options; the
-/// options control mesh location, floor, root height, keyframe, actuators,
+/// options control mesh location, floor, root height, keyframes, actuators,
 /// contact exclusions, and joint defaults.
 pub fn MjcfOptions::new(
   mesh_dir~ : String = "meshes",
@@ -107,6 +110,7 @@ pub fn MjcfOptions::new(
   default_damping~ : Double = 0.0,
   default_armature~ : Double = 0.0,
   exclude_adjacent_contacts~ : Bool = false,
+  keyframes~ : Map[String, Map[String, Double]] = Map([]),
 ) -> MjcfOptions {
   {
     mesh_dir,
@@ -118,7 +122,51 @@ pub fn MjcfOptions::new(
     default_damping,
     default_armature,
     exclude_adjacent_contacts,
+    keyframes,
   }
+}
+
+///|
+/// Returns a copy of `self` with a named keyframe `name` mapping joint names
+/// to target positions (radians for revolute/continuous joints, meters for
+/// prismatic joints).
+pub fn MjcfOptions::with_keyframe(
+  self : MjcfOptions,
+  name : String,
+  qpos : Map[String, Double],
+) -> MjcfOptions {
+  let keyframes = self.keyframes.copy()
+  keyframes.set(name, qpos.copy())
+
+  //
+  { ..self, keyframes, }
+}
+
+///|
+/// Returns a copy of `self` with start (`"<clip>_start"`) and midpoint
+/// (`"<clip>_mid"`) keyframes sampled from each motion clip in `clips`.
+///
+/// Only samples containing at least one joint position are added.
+pub fn MjcfOptions::with_motion_keyframes(
+  self : MjcfOptions,
+  clips : Array[@step_common.MotionClip],
+) -> MjcfOptions {
+  let keyframes = self.keyframes.copy()
+
+  //
+  for clip in clips {
+    let start_sample = clip.evaluate(0.0)
+    if !start_sample.joints.is_empty() {
+      keyframes.set(clip.name() + "_start", start_sample.joints.copy())
+    }
+    let mid_sample = clip.evaluate(clip.duration_s() * 0.5)
+    if !mid_sample.joints.is_empty() {
+      keyframes.set(clip.name() + "_mid", mid_sample.joints.copy())
+    }
+  }
+
+  //
+  { ..self, keyframes, }
 }
 
 ///|
@@ -208,15 +256,7 @@ fn[V] mjcf_sorted_keys(map : Map[String, V]) -> Array[String] {
   for key, _ in map {
     keys.push(key)
   }
-  keys.sort_by(fn(a : String, b : String) -> Int32 {
-    if a < b {
-      -1
-    } else if a > b {
-      1
-    } else {
-      0
-    }
-  })
+  keys.sort_by(fn(a : String, b : String) -> Int32 { a.lexical_compare(b) })
 
   //
   keys
@@ -1246,16 +1286,47 @@ pub fn Robot::to_mjcf_with_options(
     sb.write_string("</sensor>\n")
   }
 
-  // Home keyframe.
-  if options.home_qpos.length() > 0 || options.root_z_m is Some(_) {
-    let mut qpos = "0 0 " + fmt_num(root_z) + " 1 0 0 0"
-    for name in qpos_names {
-      qpos = qpos + " " + fmt_num(options.home_qpos.get(name).unwrap_or(0.0))
-    }
+  // Home and named keyframes.
+  let has_home = options.home_qpos.length() > 0 || options.root_z_m is Some(_)
+  let keyframe_names = mjcf_sorted_keys(options.keyframes)
+  if has_home || keyframe_names.length() > 0 {
     pad(sb, 1)
     sb.write_string("<keyframe>\n")
-    pad(sb, 2)
-    sb.write_string("<key name=\"home\" qpos=\"" + qpos + "\"/>\n")
+    if has_home {
+      let mut qpos = "0 0 " + fmt_num(root_z) + " 1 0 0 0"
+      for name in qpos_names {
+        qpos = qpos + " " + fmt_num(options.home_qpos.get(name).unwrap_or(0.0))
+      }
+      pad(sb, 2)
+      sb.write_string("<key name=\"home\" qpos=\"" + qpos + "\"/>\n")
+    }
+    for kf_name in keyframe_names {
+      match options.keyframes.get(kf_name) {
+        Some(kf_map) => {
+          let kf_root_z = match options.root_z_m {
+            Some(z) => z
+            None =>
+              match mjcf_min_world_z(self, kf_map) {
+                Some(lowest) => if lowest < 0.0 { -lowest + 0.004 } else { 0.0 }
+                None => root_z
+              }
+          }
+          let mut qpos = "0 0 " + fmt_num(kf_root_z) + " 1 0 0 0"
+          for name in qpos_names {
+            qpos = qpos + " " + fmt_num(kf_map.get(name).unwrap_or(0.0))
+          }
+          pad(sb, 2)
+          sb.write_string(
+            "<key name=\"" +
+            xml_escape(kf_name) +
+            "\" qpos=\"" +
+            qpos +
+            "\"/>\n",
+          )
+        }
+        None => ()
+      }
+    }
     pad(sb, 1)
     sb.write_string("</keyframe>\n")
   }
