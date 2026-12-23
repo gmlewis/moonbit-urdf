@@ -33,19 +33,19 @@ let no_short : Char = Int32::unsafe_to_char(0)
 /// `opt_double`, `opt_string`, `flag`, or `opt_vec3`, then pass the map of
 /// specs to `parse`. `min`/`max` (NaN = unbounded) are enforced by `parse`,
 /// which rejects out-of-range values with an error message.
-pub struct Arg {
-  priv short : Char // 'NUL' = no short option
-  priv help : String
-  priv kind : ArgKind
-  priv default : String? // Some for opt_int/opt_double, None otherwise
-  priv min : Double
-  priv max : Double
-  priv min_exclusive : Bool
-  priv max_exclusive : Bool
+struct Arg {
+  short : Char // 'NUL' = no short option
+  help : String
+  kind : ArgKind
+  default : String? // Some for opt_int/opt_double, None otherwise
+  min : Double
+  max : Double
+  min_exclusive : Bool
+  max_exclusive : Bool
 }
 
 ///|
-enum ArgKind {
+priv enum ArgKind {
   Value // single-value option (int / double / string)
   Vec3 // 0-or-3-values option (translate)
   Flag
@@ -176,11 +176,11 @@ pub fn opt_vec3(short~ : Char = no_short, help~ : String = "") -> Arg {
 /// option name, plus the program name, raw argv, and the specs used to parse.
 /// Access values with `double`/`int`/`string_opt`/`bool_opt`/`doubles` or the
 /// specialized helpers such as `translate_xyz`.
-pub struct Args {
-  priv matches : @argparse.Matches
-  priv prog : String
-  priv argv : Array[String]
-  priv specs : Map[String, Arg]
+struct Args {
+  matches : @argparse.Matches
+  prog : String
+  argv : Array[String]
+  specs : Map[String, Arg]
 }
 
 ///|
